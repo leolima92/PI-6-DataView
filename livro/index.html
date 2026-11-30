@@ -837,15 +837,12 @@ const SPREADS = [
     esq: () => ({cls: "guarda", html: ""}),
     dir: () => ({cls: "capa", html: `
       <div class="miolo">
-        <div class="creditos">Book Trends · ${M.livros.toLocaleString("pt-BR")} livros</div>
+        <div class="creditos">Book Trends</div>
         <div style="display:grid;gap:3cqh">
           <div class="filete"></div>
           <h1>Livros que<br>desafiam o tempo</h1>
           <p class="sub">O que mantém uma obra viva décadas depois de publicada</p>
           <div class="filete"></div>
-        </div>
-        <div class="pontas">
-          <p class="pontas-tit">${M.livros.toLocaleString("pt-BR")} livros, de 1467 a 2020</p>
         </div>
         <div class="creditos" style="line-height:1.5">${AUTORES_BR}</div>
       </div>`}),
@@ -854,10 +851,9 @@ const SPREADS = [
     nome: "sumario",
     esq: () => ({html: `
       <div class="miolo" style="justify-content:center;text-align:center;gap:4cqh">
-        <h2 style="font-size:6.4cqh;font-weight:500">Livros que desafiam o tempo</h2>
-        <p class="legenda" style="font-size:3cqh">Uma investigação com os dados da Open Library<br>sobre ${M.livros.toLocaleString("pt-BR")} livros conhecidos</p>
-        <p class="versalete" style="color:var(--tinta-2);line-height:1.6">${AUTORES_BR}</p>
-        <p class="legenda">${M.coletas} coletas, de ${data(M.primeira_coleta)} a ${data(M.ultima_coleta)}</p>
+        <p class="versalete" style="color:var(--tinta-2)">A investigação</p>
+        <p style="font-family:var(--serif-display);font-size:4.2cqh;line-height:1.3;margin:0">${M.livros.toLocaleString("pt-BR")} livros conhecidos,<br>publicados de 1467 a 2020</p>
+        <p class="legenda" style="font-size:2.6cqh">Dados da Open Library e do Google Books,<br>em ${M.coletas} coletas de ${data(M.primeira_coleta)} a ${data(M.ultima_coleta)}</p>
       </div>`, folio: "i"}),
     dir: () => ({html: `
       <div class="miolo">
@@ -870,7 +866,6 @@ const SPREADS = [
             ["", "Apêndice: as métricas", "apendice"], ["", "Critérios e robustez", "apendice2"], ["", "Notas e colofão", "notas"]
           ].map(([n, t, alvo]) => `<li><button data-ir="${alvo}"><span class="num">${n}</span><span class="tit">${t}</span><span class="pg">${pagina(alvo)}</span></button></li>`).join("")}
         </ul>
-        <p class="nota">Dados finais da coleta, de ${data(M.primeira_coleta)} a ${data(M.ultima_coleta)}.</p>
       </div>`, folio: "ii"})
   },
   { // I · a pergunta
@@ -1253,6 +1248,8 @@ function preencher(div, conteudo, lado) {
 }
 const esconderDica = () => { document.getElementById("dica").hidden = true; };
 // a dica só existe nos gráficos de pontos (os que têm _ctx); fora deles, some
+document.addEventListener("keydown", () => esconderDica());
+document.addEventListener("pointerdown", e => { if (!(e.target.closest && e.target.closest("svg.grafico"))) esconderDica(); });
 document.addEventListener("pointermove", e => { const g = e.target.closest && e.target.closest("svg.grafico"); if (!g || !g._ctx) esconderDica(); });
 function desenhar() {
   esconderDica();
