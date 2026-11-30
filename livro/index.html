@@ -253,6 +253,13 @@ ol.notas li::marker { color: var(--encadernacao); font-weight: 600; }
   circle.pt { transition: none; }
   .passo, .fita { transition: none; }
 }
+.pontas{display:grid;grid-template-columns:1fr 1fr;gap:1.4cqh 2.4cqh;color:#e8dcc0}
+.pontas-tit{grid-column:1/-1}
+.pontas-tit{font-family:var(--serif-display);font-size:3.2cqh;margin:0;color:#f3ead6}
+.ponta{display:grid;align-content:start;gap:.3cqh;border-top:1px solid rgba(232,220,192,.35);padding-top:1.2cqh}
+.ponta span{font-size:1.7cqh;letter-spacing:.14em;text-transform:uppercase;color:#cdbf9c}
+.ponta b{font-family:var(--serif-display);font-size:2.9cqh;font-weight:600;line-height:1.1}
+.ponta i{font-size:2.1cqh;color:#cdbf9c}
 </style>
 </head>
 <body>
@@ -837,13 +844,13 @@ const SPREADS = [
           <p class="sub">O que mantém uma obra viva décadas depois de publicada</p>
           <div class="filete"></div>
         </div>
-        <div style="display:grid;gap:1.2cqh">
-          <canvas id="estante" aria-label="Estante com os ${cl.livros} clássicos vivos em ordem de publicação"></canvas>
-          <p style="font-size:2cqh;font-style:italic;color:#cdbf9c">Na capa, os ${cl.livros} clássicos vivos da base em ordem de publicação; a altura de cada lombada mostra as edições.</p>
+        <div class="pontas">
+          <p class="pontas-tit">${M.livros.toLocaleString("pt-BR")} livros, de 1467 a 2020</p>
+          <div class="ponta"><span>o mais antigo</span><b>Suma Teológica</b><i>Tomás de Aquino · 1467</i></div>
+          <div class="ponta"><span>o mais recente</span><b>Icebreaker</b><i>Hannah Grace · 2020, o mais lido do ano</i></div>
         </div>
         <div class="creditos" style="line-height:1.5">${AUTORES_BR}</div>
       </div>`}),
-    depois: () => estante(document.getElementById("estante"))
   },
   { // folha de rosto + sumário
     nome: "sumario",
