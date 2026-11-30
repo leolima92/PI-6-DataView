@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Livros que desafiam o tempo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Livro aberto: duas páginas de papel sobre a mesa, a página da direita vira.
+   Um mundo visual só (papel e tinta), então o tema é fixo, claro. */
+:root {
+  --mesa: #2b2a27;          /* fundo atrás do livro */
+  --papel: #f7f3ea;         /* página */
+  --papel-sombra: #e9e2d3;  /* dobra perto da lombada */
+  --tinta: #1f1d1a;         /* texto */
+  --tinta-2: #5d584f;       /* texto secundário, legendas */
+  --tinta-3: #9a9385;       /* fólios, grade dos gráficos */
+  --encadernacao: #24564a;  /* acento: verde de capa de livro */
+  --ponto: #cfc7b6;         /* pontos não destacados nos gráficos */
+  --serif-display: "Cormorant Garamond", "Garamond", "Georgia", serif;
+  --serif: "EB Garamond", "Garamond", "Georgia", serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--mesa);
+  color: var(--tinta);
+  font-family: var(--serif);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* ---------- o livro ---------- */
+.livro {
+  --w: min(96vw, calc(92vh * 1.5));   /* proporção do livro aberto 3:2 */
+  width: var(--w);
+  aspect-ratio: 3 / 2;
+  position: relative;
+  perspective: 2600px;
+}
+.pagina {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  background: var(--papel);
+  container-type: size;
+  overflow: hidden;
+}
+.pagina.esq { left: 0; border-radius: 4px 0 0 4px; background: linear-gradient(to left, var(--papel-sombra), var(--papel) 9%); }
+.pagina.dir { right: 0; border-radius: 0 4px 4px 0; background: linear-gradient(to right, var(--papel-sombra), var(--papel) 9%); }
+.livro::after {           /* sombra do livro sobre a mesa */
+  content: "";
+  position: absolute; inset: 0;
+  box-shadow: 0 2.5vh 6vh rgba(0,0,0,.45);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+/* folha que vira: frente = página direita atual, verso = próxima esquerda */
+.folha {
+  position: absolute; top: 0; right: 0;
+  width: 50%; height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  z-index: 5;
+}
+.folha .pagina { width: 100%; backface-visibility: hidden; }
+.folha .verso { transform: rotateY(180deg); left: 0; right: auto; }
+.folha.vira { animation: vira .75s cubic-bezier(.45,.05,.3,1) forwards; }
+.folha.volta { transform: rotateY(-180deg); animation: volta .75s cubic-bezier(.45,.05,.3,1) forwards; }
+@keyframes vira { to { transform: rotateY(-180deg); } }
+@keyframes volta { to { transform: rotateY(0deg); } }
+
+/* ---------- conteúdo das páginas (unidades relativas à página) ---------- */
+.miolo {
+  position: absolute;
+  inset: 7cqh 9cqw 9cqh 11cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 2.2cqh;
+  font-size: 3.1cqh;
+  line-height: 1.42;
+}
+.pagina.esq .miolo { inset: 7cqh 11cqw 9cqh 9cqw; }
+.folio {
+  position: absolute; bottom: 4cqh;
+  font-size: 2.3cqh; color: var(--tinta-3);
+  font-variant-numeric: oldstyle-nums;
+}
+.pagina.esq .folio { left: 9cqw; }
+.pagina.dir .folio { right: 9cqw; }
+.cabeco {
+  position: absolute; top: 3.5cqh;
+  font-size: 2.1cqh; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3);
+}
+.pagina.esq .cabeco { left: 9cqw; }
+.pagina.dir .cabeco { right: 9cqw; }
+
+h1, h2, h3 { font-family: var(--serif-display); font-weight: 600; margin: 0; text-wrap: balance; line-height: 1.05; }
+p { margin: 0; }
+.capitular::first-letter {
+  font-family: var(--serif-display); float: left;
+  font-size: 3.4em; line-height: .82; padding: .06em .08em 0 0; color: var(--encadernacao);
+}
+.versalete { font-variant-caps: all-small-caps; letter-spacing: .06em; }
+.numero-grande {
+  font-family: var(--serif-display); font-size: 13cqh; line-height: .9; font-weight: 600;
+  color: var(--encadernacao); font-variant-numeric: lining-nums;
+}
+.legenda { font-size: 2.35cqh; color: var(--tinta-2); font-style: italic; line-height: 1.35; }
+.nota { font-size: 2.15cqh; color: var(--tinta-2); line-height: 1.35; border-top: 1px solid var(--tinta-3); padding-top: 1.2cqh; margin-top: auto; }
+sup.ref { font-size: .62em; color: var(--encadernacao); font-weight: 600; }
+.passo { transition: opacity .35s ease; }
+
+/* capa */
+.capa { background: var(--encadernacao) !important; color: #efe6cf; }
+.capa .miolo { inset: 9cqh 11cqw 8cqh 13cqw; justify-content: space-between; }
+.capa h1 { font-size: 8.4cqh; font-weight: 500; color: #f4ecd6; }
+.capa .sub { font-size: 3.2cqh; font-style: italic; color: #d9cfb5; }
+.capa .filete { border-top: 1px solid #c9b98f; border-bottom: 1px solid #c9b98f; height: 1.1cqh; }
+.capa canvas { width: 100%; height: 17cqh; display: block; }
+.capa .creditos { font-size: 2.4cqh; letter-spacing: .12em; text-transform: uppercase; color: #cdbf9c; }
+.guarda {
+  background-color: #e8dfca !important;
+  background-image: radial-gradient(circle at 1px 1px, rgba(36,86,74,.18) 1px, transparent 1.6px);
+  background-size: 2.2cqh 2.2cqh;
+}
+
+/* sumário */
+.sumario { list-style: none; margin: 0; padding: 0; display: grid; gap: .9cqh; font-size: 2.8cqh; }
+.sumario li { display: grid; grid-template-columns: 6.2cqh 1fr auto; align-items: baseline; gap: 1.5cqw; }
+.sumario .num { font-family: var(--serif-display); color: var(--encadernacao); font-weight: 600; }
+.sumario .tit { border-bottom: 1px dotted var(--tinta-3); padding-bottom: .4cqh; }
+.sumario .pg { font-variant-numeric: oldstyle-nums tabular-nums; color: var(--tinta-2); }
+.sumario .breve { color: var(--tinta-3); font-style: italic; }
+.sumario button {
+  all: unset; cursor: pointer; display: contents;
+}
+.sumario button:focus-visible .tit { outline: 2px solid var(--encadernacao); outline-offset: 2px; }
+
+/* gráficos */
+svg.grafico { width: 100%; height: 100%; overflow: visible; }
+svg text { font-family: var(--serif); fill: var(--tinta-2); }
+.eixo line { stroke: var(--tinta-3); stroke-width: 1; }
+.grade line { stroke: #e4ddcd; stroke-width: 1; }
+.rotulo-livro { font-style: italic; fill: var(--tinta); }
+.halo { paint-order: stroke; stroke: var(--papel); stroke-width: 4px; stroke-linejoin: round; }
+.zona-graf { font-style: italic; fill: var(--tinta-3); }
+circle.pt { fill: var(--ponto); fill-opacity: .8; transition: fill .45s ease, fill-opacity .45s ease, r .45s ease; }
+circle.pt.apagado { fill-opacity: .45; }
+circle.pt.ativo { fill: var(--encadernacao); fill-opacity: .9; stroke: var(--papel); stroke-width: .8; }
+.mediana { stroke: var(--tinta); stroke-width: 2; fill: none; }
+.rotulo-mediana { fill: var(--tinta); font-variant-caps: all-small-caps; letter-spacing: .05em; }
+.dica {
+  position: absolute; z-index: 9; pointer-events: none; max-width: 32%;
+  background: var(--tinta); color: var(--papel); border-radius: 3px; padding: .55em .75em;
+  font-size: clamp(11px, 1.05vw, 15px); line-height: 1.3; display: grid; gap: .15em;
+  box-shadow: 0 4px 14px rgba(0,0,0,.25);
+}
+.dica b { font-weight: 600; font-style: italic; }
+.dica .linhas { display: flex; gap: 1em; font-variant-numeric: lining-nums tabular-nums; }
+.dica .perfil { color: #c9b98f; font-size: .92em; }
+.dica .sinopse { font-style: italic; font-size: .88em; color: #e6dcc4; border-top: 1px solid #5d584f; padding-top: .3em; margin-top: .2em; }
+.dica .sinopse small { font-style: normal; color: #9a9385; }
+.linha-rotulo { stroke: var(--tinta-2); stroke-width: .8; fill: none; }
+
+/* tabela do apêndice */
+table { border-collapse: collapse; width: 100%; font-size: 2.45cqh; font-variant-numeric: lining-nums tabular-nums; }
+th { font-weight: 500; text-align: right; color: var(--tinta-2); border-bottom: 1px solid var(--tinta); padding: .8cqh .6cqw; font-size: .92em; }
+td { text-align: right; padding: .9cqh .6cqw; border-bottom: 1px solid #e4ddcd; }
+th:first-child, td:first-child { text-align: left; }
+ol.notas { margin: 0; padding-left: 1.2em; display: grid; gap: 1.1cqh; font-size: 2.3cqh; line-height: 1.38; }
+ol.notas li::marker { color: var(--encadernacao); font-weight: 600; }
+
+/* fichas de biblioteca */
+.fichas { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 2.4cqh 2cqw; height: 100%; }
+.ficha { background: #fbf8f0; border: 1px solid #d9cfb9; border-radius: 2px; padding: 1.4cqh 1.6cqw; display: flex; flex-direction: column; gap: .5cqh;
+  box-shadow: 0 1px 2px rgba(0,0,0,.08); background-image: repeating-linear-gradient(to bottom, transparent 0 3.1cqh, #dbe3ee 3.1cqh 3.2cqh); }
+.ficha header { display: flex; justify-content: space-between; font-size: 1.8cqh; color: #8c2f2a; border-bottom: 1.5px solid #8c2f2a; padding-bottom: .3cqh; }
+.ficha h4 { margin: 0; font-family: var(--serif-display); font-size: 2.2cqh; line-height: 1.05; font-weight: 600; }
+.ficha .autor { font-size: 1.7cqh; color: var(--tinta-2); font-style: italic; }
+.ficha svg { flex: 1; min-height: 0; width: 100%; }
+.ficha footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .3cqh; font-size: 1.5cqh; color: var(--tinta-2); font-variant-numeric: lining-nums tabular-nums; }
+.carimbo { color: #8c2f2a; border: 1.5px solid #8c2f2a; border-radius: 3px; padding: 0 .5em; font-weight: 600; transform: rotate(-6deg); font-size: 2.1cqh; }
+
+
+/* cartões dos mais vendidos */
+.cartoes { display: grid; grid-template-columns: 1fr 1fr; gap: 2cqh 2.4cqw; flex: 1; min-height: 0; }
+.cartao { background: #fbf8f0; border: 1px solid #d9cfb9; border-radius: 3px; padding: 1.8cqh 1.8cqw; display: flex; flex-direction: column; gap: .6cqh; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.cartao h4 { margin: 0; font-family: var(--serif-display); font-size: 3cqh; line-height: 1.05; font-style: italic; font-weight: 600; }
+.cartao .autor { font-size: 1.9cqh; color: var(--tinta-2); }
+.cartao .vendas { font-size: 2cqh; color: var(--tinta-2); border-bottom: 1px solid #e4ddcd; padding-bottom: .6cqh; }
+.cartao .posicoes { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: auto; text-align: center; }
+.cartao .posicoes b { display: block; font-family: var(--serif-display); font-size: 5.4cqh; line-height: 1; font-variant-numeric: lining-nums; }
+.cartao .posicoes span { font-size: 1.8cqh; color: var(--tinta-2); }
+.cartao .seta { font-size: 4.4cqh; }
+/* lista dos 15 mais lidos */
+.lista-top { list-style: none; margin: 0; padding: 0; display: grid; gap: .2cqh; }
+.lista-top li { display: grid; grid-template-columns: 4.2cqh auto 1fr auto 5.4cqh 1.4cqh; align-items: baseline; gap: .8cqw; font-variant-numeric: lining-nums tabular-nums; }
+.lista-top .pos { font-family: var(--serif-display); font-size: 3.4cqh; font-weight: 600; color: var(--tinta-3); text-align: right; line-height: 1; }
+.lista-top li:nth-child(-n+3) .pos { color: var(--tinta); font-size: 4cqh; }
+.lista-top .tit { font-size: 2.4cqh; line-height: 1.1; display: flex; flex-direction: column; }
+.lista-top .tit small { font-size: 1.5cqh; color: var(--tinta-2); }
+.lista-top .pontilhado { border-bottom: 1px dotted var(--tinta-3); transform: translateY(-.5cqh); }
+.lista-top .val { font-size: 2.6cqh; font-weight: 600; }
+.lista-top .ano { font-size: 2cqh; color: var(--tinta-2); text-align: right; }
+.lista-top .marca, .legenda-lista .marca { display: inline-block; width: 1.3cqh; height: 1.3cqh; border-radius: 50%; }
+.lista-top li.classico .tit i { color: var(--encadernacao); font-weight: 600; }
+.legenda-lista { font-size: 1.9cqh; color: var(--tinta-2); margin-top: 1.4cqh; }
+.legenda-lista .marca { margin-right: .4em; vertical-align: -.1em; }
+
+
+/* ondas de reedição */
+.ondas { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 1.6cqh 3cqw; height: 100%; }
+.onda { margin: 0; display: flex; flex-direction: column; min-height: 0; }
+.onda figcaption { font-size: 2.4cqh; font-family: var(--serif-display); font-weight: 600; }
+.onda figcaption span { color: var(--tinta-2); font-weight: 400; font-size: .85em; }
+.onda svg { flex: 1; min-height: 0; width: 100%; overflow: visible; }
+
+/* ---------- controles ---------- */
+.zona { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 6; background: none; border: 0; pointer-events: none; }
+.livro { cursor: pointer; }
+.zona.ant { left: 0; cursor: w-resize; }
+.zona.prox { right: 0; cursor: e-resize; }
+.zona:focus-visible { outline: 2px solid #c9b98f; outline-offset: -6px; }
+.barra {
+  position: fixed; bottom: 1.2vh; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 1.2em; align-items: center;
+  font-size: 13px; color: #b9b2a2; letter-spacing: .04em;
+}
+.barra kbd { font-family: var(--serif); border: 1px solid #6c675d; border-radius: 3px; padding: 0 .4em; color: #d8d1c0; }
+.fita {                     /* marcador de página */
+  position: absolute; top: -1.2%; width: 1.6%; height: 0; z-index: 7;
+  background: #8c2f2a; transition: left .5s ease, height .3s ease;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 94%, 0 100%);
+}
+
+/* uma página por vez em tela estreita / retrato */
+@media (max-aspect-ratio: 1/1) {
+  .livro { --w: min(94vw, calc(88vh * .75)); aspect-ratio: 3 / 4; }
+  .pagina { width: 100%; }
+  .livro.mostra-dir .pagina.esq, .livro.mostra-esq .pagina.dir { display: none; }
+  .pagina.esq, .pagina.dir { left: 0; right: 0; border-radius: 4px; }
+  .fita { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folha.vira, .folha.volta { animation-duration: .01s; }
+  circle.pt { transition: none; }
+  .passo, .fita { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="livro" id="livro" aria-live="polite">
+  <div class="pagina esq" id="esq"></div>
+  <div class="pagina dir" id="dir"></div>
+  <div class="fita" id="fita" aria-hidden="true"></div>
+  <div class="dica" id="dica" role="tooltip" hidden></div>
+  <button class="zona ant" id="ant" aria-label="Voltar"></button>
+  <button class="zona prox" id="prox" aria-label="Avançar"></button>
+</div>
+<div class="barra" aria-hidden="true">
+  <span><kbd>←</kbd> <kbd>→</kbd> ou espaço para virar</span>
+  <span id="onde"></span>
+</div>
+
+<script src="dados.js"></script>
+<script src="dados_extra.js"></script>
+<script>
+"use strict";
+const D = window.DADOS;
+const PERFIS = D.perfis;
+const L = Object.fromEntries(D.livros.map(l => [l[0], {
+  id: l[0], titulo: l[1], autor: l[2], ano: l[3], genero: l[4],
+  leitores: l[5] || 0, edicoes: l[6] || 1, perfil: l[7]
+}]));
+const LIVROS = Object.values(L);
+const RESUMO = Object.fromEntries(D.resumo.map(r => [r.perfil, r]));
+
+// nomes em português dos livros citados no texto
+const ROTULO = {
+  OL1168083W: "1984", OL66554W: "Orgulho e Preconceito", OL27482W: "O Hobbit",
+  OL10263W: "O Pequeno Príncipe", OL18020194W: "É Assim que Acaba",
+  OL82563W: "Harry Potter e a Pedra Filosofal", OL28952677W: "Icebreaker",
+  OL1088783W: "The Crimson Fairy Book", OL1088888W: "The Yellow Fairy Book",
+  OL361466W: "Henrique V", OL796465W: "O Alquimista", OL872932W: "Sidarta",
+  OL362685W: "Troilo e Créssida", OL24156W: "O Médico e o Monstro",
+  OL81600W: "A Torre Negra", OL15854658W: "Beleza Negra", OL19089954W: "Diários do Vampiro",
+  OL10432709W: "Os Irmãos Karamázov"
+};
+const AUTORES_LISTA = ["Leonardo Rodrigues de Lima", "Yasmin Ayumi Foltran Mano"];
+const AUTORES = AUTORES_LISTA.join(" e "), AUTORES_BR = AUTORES_LISTA.join("<br>");
+
+const fmt = n => Math.round(n).toLocaleString("pt-BR");
+const mil = n => n >= 10000 ? (n / 1000).toLocaleString("pt-BR", {maximumFractionDigits: 1}) + " mil" : fmt(n);
+const data = s => { const [a, m, d] = s.split("-"); return `${d}/${m}/${a}`; };
+const R = p => RESUMO[p];
+
+/* ---------------- gráfico: edições × leitores ---------------- */
+const NS = "http://www.w3.org/2000/svg";
+function el(nome, attrs, pai) {
+  const e = document.createElementNS(NS, nome);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (pai) pai.appendChild(e);
+  return e;
+}
+const log = Math.log10;
+
+// espalhamento leve e fixo (o mesmo a cada abertura) para desfazer as colunas
+// de livros com 1, 2, 3... edições ou leitores, que se empilhariam no mesmo ponto
+function sorte(id, sal) {
+  let h = 2166136261 ^ sal;
+  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 10000) / 10000 - .5;
+}
+function espalha(v, id, sal) {
+  const base = log(Math.max(v, 1));
+  const passoLog = v < 1 ? .3 : log((Math.max(v, 1) + 1) / Math.max(v, 1));   // distância até o próximo inteiro
+  const amp = Math.min(.12, passoLog * .8);
+  return base + sorte(id, sal) * amp - (v < 1 ? .16 : 0);                     // 0 leitores fica logo abaixo do 1
+}
+LIVROS.forEach(l => { l.lx = espalha(l.edicoes, l.id, 7); l.ly = espalha(l.leitores, l.id, 13); });
+
+function montarDispersao(svg, compacto) {
+  const caixa = svg.getBoundingClientRect();
+  const W = caixa.width, H = caixa.height;
+  const fs = compacto ? Math.max(9, H * .062) : H * .034;
+  const m = compacto ? {t: fs * .5, r: fs * .5, b: fs * 1.7, l: fs * 3.1} : {t: fs * .8, r: fs * 1.2, b: fs * 3.2, l: fs * 4.6};
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = "";
+  const X = lv => m.l + (lv / 4) * (W - m.l - m.r);            // log10 de 1 a 10.000 edições
+  const Y = lv => H - m.b - ((lv + .25) / 5.25) * (H - m.t - m.b); // log10 de ~0,5 a 100.000 leitores
+  const grade = el("g", {class: "grade"}, svg), eixo = el("g", {class: "eixo"}, svg);
+  (compacto ? [0, 2, 4] : [0, 1, 2, 3, 4]).forEach(e => {
+    el("line", {x1: X(e), x2: X(e), y1: m.t, y2: H - m.b}, grade);
+    el("text", {x: X(e), y: H - m.b + fs * 1.3, "text-anchor": "middle", "font-size": fs}, eixo).textContent = fmt(10 ** e);
+  });
+  (compacto ? [0, 2, 4] : [0, 1, 2, 3, 4, 5]).forEach(e => {
+    el("line", {x1: m.l, x2: W - m.r, y1: Y(e), y2: Y(e)}, grade);
+    el("text", {x: m.l - fs * .5, y: Y(e) + fs * .35, "text-anchor": "end", "font-size": fs}, eixo).textContent = fmt(10 ** e);
+  });
+  el("line", {x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b}, eixo);
+  if (!compacto) {
+    el("text", {x: (m.l + W - m.r) / 2, y: H - fs * .4, "text-anchor": "middle", "font-size": fs * 1.05, "font-style": "italic"}, eixo)
+      .textContent = "edições publicadas →";
+    el("text", {x: 0, y: 0, "text-anchor": "middle", "font-size": fs * 1.05, "font-style": "italic",
+      transform: `translate(${fs * 1.1} ${(m.t + H - m.b) / 2}) rotate(-90)`}, eixo).textContent = "leitores hoje →";
+    // nomes das regiões do gráfico
+    const z = {class: "zona-graf", "font-size": fs * .95};
+    el("text", {...z, x: X(.08), y: Y(4.92)}, svg).textContent = "lido, pouco reeditado";
+    el("text", {...z, x: X(3.95), y: Y(-.05), "text-anchor": "end"}, svg).textContent = "reeditado, pouco lido hoje";
+  }
+  const r = compacto ? Math.max(1.3, H * .008) : Math.max(1.7, H * .0058);
+  const gPts = el("g", {}, svg);
+  const pts = LIVROS.map(l => {
+    const c = el("circle", {class: "pt", cx: X(l.lx), cy: Y(l.ly), style: `r:${r}px`}, gPts);
+    c._livro = l; return c;
+  });
+  const gExtra = el("g", {}, svg);
+  svg._ctx = {W, H, fs, m, r, X, Y, pts, gPts, gExtra, compacto, destaque: undefined};
+  ligarDica(svg);
+  return svg._ctx;
+}
+
+function destacar(svg, perfil, rotulos = []) {
+  const c = svg._ctx;
+  c.destaque = perfil;
+  c.pts.forEach(pt => {
+    const ativo = perfil !== null && pt._livro.perfil === perfil;
+    pt.classList.toggle("apagado", perfil !== null && !ativo);
+    pt.style.fill = ativo ? COR[perfil] : ""; pt.style.fillOpacity = ativo ? .85 : "";
+    pt.style.r = (ativo ? c.r * 1.3 : c.r) + "px";
+    if (ativo) c.gPts.appendChild(pt);   // os do perfil ficam por cima
+  });
+  c.gExtra.innerHTML = "";
+  const {X, Y, fs} = c;
+  if (perfil !== null) {                 // mediana do perfil
+    const md = D.resumo[perfil];
+    const mx = X(log(Math.max(md.mediana_edicoes, 1))), my = Y(log(Math.max(md.mediana_leitores, 1)));
+    const t = fs * (c.compacto ? .55 : .7);
+    el("path", {class: "mediana", d: `M${mx - t} ${my}H${mx + t}M${mx} ${my - t}V${my + t}`}, c.gExtra);
+    if (!c.compacto) {
+      const tx = el("text", {class: "halo rotulo-mediana", x: mx + t * 1.4, y: my + fs * 1.5, "font-size": fs * .9}, c.gExtra);
+      tx.textContent = "mediana";
+    }
+  }
+  rotulos.forEach(([id, dx, dy, ancora = "start"]) => {
+    const l = L[id]; if (!l) return;
+    const x = X(l.lx), y = Y(l.ly), lx = x + dx * fs, ly = y + dy * fs;
+    el("circle", {cx: x, cy: y, r: c.r * 2.3, fill: "none", stroke: "var(--tinta)", "stroke-width": 1}, c.gExtra);
+    el("path", {class: "linha-rotulo", d: `M${x} ${y} L${lx} ${ly}`}, c.gExtra);
+    const t = el("text", {class: "rotulo-livro halo", x: lx + (ancora === "end" ? -fs * .3 : fs * .3), y: ly + fs * .35,
+      "text-anchor": ancora, "font-size": fs * 1.1}, c.gExtra);
+    t.textContent = ROTULO[id] || l.titulo;
+    const larg = t.getComputedTextLength();
+    if (ancora === "start" && lx + fs * .3 + larg > c.W) { t.setAttribute("text-anchor", "end"); t.setAttribute("x", c.W); t.setAttribute("y", ly - fs * .5); }
+    if (ancora === "end" && lx - fs * .3 - larg < c.m.l) { t.setAttribute("text-anchor", "start"); t.setAttribute("x", c.m.l + fs * .3); t.setAttribute("y", ly - fs * .5); }
+  });
+}
+
+// dica ao passar o mouse: o ponto mais próximo do cursor, dentro de um raio generoso
+function ligarDica(svg) {
+  const dica = document.getElementById("dica");
+  svg.addEventListener("pointermove", e => {
+    // posição do mouse no sistema de coordenadas do desenho (vale mesmo se o SVG mudou de tamanho)
+    const c = svg._ctx, pt0 = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    const px = pt0.x, py = pt0.y;
+    let melhor = null, dist = (c.compacto ? 10 : 14) ** 2;
+    for (const pt of c.pts) {
+      if (c.destaque !== null && c.destaque !== undefined && pt._livro.perfil !== c.destaque) continue;
+      const dx = +pt.getAttribute("cx") - px, dy = +pt.getAttribute("cy") - py, d = dx * dx + dy * dy;
+      if (d < dist) { dist = d; melhor = pt; }
+    }
+    if (!melhor) { dica.hidden = true; return; }
+    const l = melhor._livro, caixaLivro = $livro.getBoundingClientRect();
+    dica.innerHTML = `<b>${ROTULO[l.id] || l.titulo}</b><span>${l.autor}${l.ano ? ", " + l.ano : ""}</span>
+      <span class="linhas"><span>${fmt(l.edicoes)} edições</span><span>${fmt(l.leitores)} leitores</span></span>
+      <span class="perfil">${PERFIS[l.perfil]}${l.genero ? " · " + l.genero : ""}</span>
+      ${window.EXTRA && EXTRA.sinopses[l.id] ? `<span class="sinopse">“${EXTRA.sinopses[l.id]}”<br><small>Sinopse: Google Books</small></span>` : ""}`;
+    dica.hidden = false;
+    const x = e.clientX - caixaLivro.left, y = e.clientY - caixaLivro.top;
+    const esquerda = x > caixaLivro.width * .7;
+    dica.style.left = (esquerda ? x - dica.offsetWidth - 14 : x + 14) + "px";
+    dica.style.top = Math.max(4, y - dica.offsetHeight - 10) + "px";
+  });
+  svg.addEventListener("pointerleave", () => { dica.hidden = true; });
+}
+
+/* ---------------- capa: estante dos clássicos vivos ---------------- */
+function estante(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  const c = canvas.getContext("2d"); c.scale(dpr, dpr);
+  const classicos = LIVROS.filter(l => l.perfil === 0 && l.ano).sort((a, b) => a.ano - b.ano);
+  const larg = classicos.map(l => 0.6 + log(l.leitores));
+  const total = larg.reduce((a, b) => a + b, 0);
+  const esc = w / total;
+  const maxEd = log(Math.max(...classicos.map(l => l.edicoes)));
+  let x = 0;
+  classicos.forEach((l, i) => {
+    const lw = larg[i] * esc;
+    const lh = h * (0.45 + 0.55 * log(l.edicoes) / maxEd);
+    c.fillStyle = i % 3 === 0 ? "#d9cba5" : i % 3 === 1 ? "#bfae84" : "#a8976d";
+    c.fillRect(x + lw * .08, h - lh, lw * .84, lh);
+    c.fillStyle = "rgba(36,86,74,.55)";
+    c.fillRect(x + lw * .08, h - lh + lh * .12, lw * .84, Math.max(1, lh * .025));
+    x += lw;
+  });
+  c.fillStyle = "#c9b98f"; c.fillRect(0, h - 1.5, w, 1.5);
+}
+
+
+/* ================= gráficos ================= */
+const X2 = window.EXTRA;
+Object.assign(ROTULO, {
+  OL166925W: "O Idiota", OL922430W: "O Mundo de Sofia", OL2163649W: "O Guia do Mochileiro das Galáxias",
+  OL1833989W: "O Fantasma da Ópera", OL46881W: "Jurassic Park", OL239940W: "Kama Sutra", OL41081W: "O Corvo",
+  OL166971W: "Os Demônios", OL98174W: "Além do Bem e do Mal", OL10419081W: "Noites Brancas",
+  OL4147253W: "Os Últimos Dias de Hitler", OL47181W: "Ascensão e Queda do Terceiro Reich", OL1881658W: "Laços de Sangue",
+  OL4125663W: "Moonwalk", OL362685W: "Troilo e Créssida"
+});
+function tamanho(svg) { const c = svg.getBoundingClientRect(); svg.setAttribute("viewBox", `0 0 ${c.width} ${c.height}`); svg.innerHTML = ""; return [c.width, c.height]; }
+const nome = id => ROTULO[id] || (L[id] && L[id].titulo) || id;
+const pct = v => Math.round(v * 100) + "%";
+// uma cor por perfil (validada para daltonismo com rótulos diretos); estável em papel
+const COR = ["#23805f", "#2f6fd0", "#e0702e", "#9a4fb0", "#cfc7b6"];
+const CURTO = p => PERFIS[p].replace(" / em alta", "");
+function encaixa(t, larg) { const u = t.getComputedTextLength(); if (u > larg) t.setAttribute("font-size", parseFloat(t.getAttribute("font-size")) * larg / u); }
+function separa(itens, gap, min, max) {   // rótulos verticais sem encostar
+  itens.sort((a, b) => a.y - b.y);
+  let ult = -Infinity; itens.forEach(v => { v.ly = Math.max(v.y, ult + gap, min); ult = v.ly; });
+  const exc = Math.max(0, ult - max); itens.forEach(v => { v.ly -= exc; });
+  return itens;
+}
+
+
+const EXEMPLO = {0: "OL1168083W", 1: "OL28952677W", 2: "OL1088783W", 3: "OL1833989W"};
+const JANELA = ["2026-11-13", "2026-11-29"];
+const GEN_COR = {"Fantasia": "#2a78d6", "Romance": "#eb6834", "Mistério": "#1baf7a", "História": "#eda100", "Biografia": "#e87ba4", "Ficção científica": "#008300", "Terror": "#6250d6"};
+const GEN_ORDEM = Object.keys(GEN_COR);
+const rotN = v => `${fmt(v)}º`;
+
+// I · duas réguas: a base inteira ao fundo, os dois livros marcados
+function reguas(svg, passo) {
+  const [W, H] = tamanho(svg);
+  const fs = H * .036, m = {l: fs * .6, r: fs * 1.2};
+  const livros = [[pp, "#8c2f2a"], [ie, COR[1]]];
+  const faixa = (y0, titulo, campo, maxLog, sal) => {
+    const X = v => m.l + log(Math.max(v, 1)) / maxLog * (W - m.l - m.r), alt = H * .14;
+    el("text", {x: m.l, y: y0 - alt * 2.1, "font-size": fs * 1.1, "font-weight": 600, fill: "var(--tinta)"}, svg).textContent = titulo;
+    LIVROS.forEach(l => el("circle", {cx: X(l[campo]) + sorte(l.id, sal) * 3, cy: y0 - alt * .35 + sorte(l.id, sal + 1) * alt * .5, r: 1.1, fill: "var(--ponto)", "fill-opacity": .7}, svg));
+    el("line", {x1: m.l, x2: W - m.r, y1: y0, y2: y0, stroke: "var(--tinta-3)"}, svg);
+    for (let e = 0; e <= maxLog; e++) {
+      el("line", {x1: X(10 ** e), x2: X(10 ** e), y1: y0, y2: y0 + 5, stroke: "var(--tinta-3)"}, svg);
+      el("text", {x: X(10 ** e), y: y0 + fs * 1.15, "text-anchor": "middle", "font-size": fs * .75}, svg).textContent = fmt(10 ** e);
+    }
+    const marcas = livros.map(([l, cor]) => ({l, cor, x: X(l[campo])})).sort((a, b) => a.x - b.x);
+    marcas.forEach(({l, cor, x}, k) => {
+      const topo = y0 - alt * (k ? 1.05 : 1.55);
+      el("path", {d: `M${x} ${topo} L${x} ${y0}`, stroke: cor, "stroke-width": 2.5}, svg);
+      el("path", {d: `M${x - 6} ${topo - 10} L${x + 6} ${topo - 10} L${x} ${topo}Z`, fill: cor}, svg);
+      const dir = x < W * .55;
+      const t = el("text", {class: "halo", x: x + (dir ? 9 : -9), y: topo - 3, "text-anchor": dir ? "start" : "end", "font-size": fs * .9, fill: "var(--tinta)"}, svg);
+      t.innerHTML = `<tspan font-style="italic">${nome(l.id)}</tspan> <tspan font-weight="600">${campo === "leitores" ? mil(l[campo]) : fmt(l[campo])}</tspan>`;
+    });
+  };
+  faixa(H * .4, "Edições: o passado", "edicoes", 4, 11);
+  if (passo >= 1) faixa(H * .86, "Leitores hoje: o presente", "leitores", 5, 17);
+  el("text", {x: W / 2, y: H - fs * .2, "text-anchor": "middle", "font-size": fs * .8, "font-style": "italic"}, svg)
+    .textContent = "em cinza, os outros livros da base · escala logarítmica";
+}
+
+// quadro · cartões dos mais vendidos
+const VENDIDOS = {OL503666W: "Dom Quixote", OL8193465W: "Um Conto de Duas Cidades", OL27448W: "O Senhor dos Anéis", OL10263W: "O Pequeno Príncipe"};
+function cartoesVendidos(div) {
+  div.innerHTML = X2.mais_vendidos.map(v => {
+    const l = L[v.id], sobe = v.rk_le < v.rk_ed, cor = sobe ? "var(--encadernacao)" : "#8c2f2a";
+    return `<article class="cartao">
+      <h4>${VENDIDOS[v.id]}</h4><p class="autor">${l.autor}, ${l.ano}</p>
+      <p class="vendas">${v.vendas} de cópias</p>
+      <div class="posicoes"><div><b>${v.rk_ed}º</b><span>em edições</span></div><div class="seta" style="color:${cor}">${sobe ? "↗" : "↘"}</div><div><b style="color:${cor}">${v.rk_le}º</b><span>em leitores</span></div></div>
+    </article>`;
+  }).join("");
+}
+
+// os 15 mais lidos: lista tipográfica
+const TITULO_BR = {
+  OL1968368W: "As 48 Leis do Poder", OL18020194W: "É Assim que Acaba", OL82563W: "Harry Potter e a Pedra Filosofal",
+  OL35351151W: "Um Casamento Arranjado", OL257943W: "A Guerra dos Tronos", OL81613W: "It: A Coisa", OL796465W: "O Alquimista",
+  OL28952677W: "Icebreaker", OL17860744W: "Corte de Névoa e Fúria", OL16014245W: "Estilhaça-me", OL1168083W: "1984",
+  OL18108064W: "Nada Pode Me Ferir", OL66554W: "Orgulho e Preconceito", OL5735363W: "Jogos Vorazes", OL492658W: "O Ladrão de Raios"
+};
+const TOP = [...LIVROS].sort((a, b) => b.leitores - a.leitores).slice(0, 15);
+function listaTop(div) {
+  div.innerHTML = `<ol class="lista-top">${TOP.map((l, i) => `<li class="${l.perfil === 0 ? "classico" : ""}">
+      <span class="pos">${i + 1}</span>
+      <span class="tit"><i>${TITULO_BR[l.id] || nome(l.id)}</i><small>${l.autor}</small></span>
+      <span class="pontilhado"></span>
+      <span class="val">${mil(l.leitores)}</span>
+      <span class="ano">${l.ano}</span>
+      <span class="marca" style="background:${COR[l.perfil]}" title="${PERFIS[l.perfil]}"></span></li>`).join("")}</ol>
+    <p class="legenda-lista">${[0, 1, 4].map(p => `<span class="marca" style="background:${COR[p]}"></span>${CURTO(p).toLowerCase()}`).join(" &nbsp; ")}</p>`;
+}
+
+// II · área empilhada por gênero, década a década
+const DECADAS = ["antes de 1900", "1900s", "1910s", "1920s", "1930s", "1940s", "1950s", "1960s", "1970s", "1980s", "1990s", "2000s", "2010–2020"];
+const decada = a => a < 1900 ? "antes de 1900" : a >= 2010 ? "2010–2020" : `${Math.floor(a / 10) * 10}s`;
+function areaGeneros(svg, passo) {
+  const [W, H] = tamanho(svg);
+  const fs = H * .03, m = {t: fs * 1.6, b: fs * 4.4, l: fs * 3.2, r: W * .2};
+  const grupos = [...GEN_ORDEM, "outros"];
+  const cont = DECADAS.map(() => Object.fromEntries(grupos.map(g => [g, 0])));
+  const cl = DECADAS.map(() => 0);
+  LIVROS.filter(l => l.ano).forEach(l => { const i = DECADAS.indexOf(decada(l.ano)); cont[i][GEN_COR[l.genero] ? l.genero : "outros"]++; if (l.perfil === 0) cl[i]++; });
+  const tot = cont.map(c => grupos.reduce((s, g) => s + c[g], 0)), topo = Math.ceil(Math.max(...tot) / 500) * 500;
+  const X = i => m.l + i / (DECADAS.length - 1) * (W - m.l - m.r), Y = v => H - m.b - v / topo * (H - m.t - m.b);
+  for (let v = 0; v <= topo; v += 500) {
+    el("line", {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: "#e4ddcd"}, svg);
+    el("text", {x: m.l - fs * .4, y: Y(v) + fs * .33, "text-anchor": "end", "font-size": fs * .8}, svg).textContent = fmt(v);
+  }
+  let base = DECADAS.map(() => 0);
+  const rot = [];
+  grupos.forEach(g => {
+    const topoG = base.map((b, i) => b + cont[i][g]);
+    const d = topoG.map((v, i) => `${i ? "L" : "M"}${X(i)} ${Y(v)}`).join("") + base.map((v, i) => `L${X(DECADAS.length - 1 - i)} ${Y(base[DECADAS.length - 1 - i])}`).join("") + "Z";
+    el("path", {d, fill: GEN_COR[g] || "#cfc7b6", "fill-opacity": passo >= 1 ? .35 : .85, stroke: "var(--papel)", "stroke-width": 1}, svg);
+    const ult = DECADAS.length - 1;
+    rot.push({g, y: Y((base[ult] + topoG[ult]) / 2), n: cont[ult][g]});
+    base = topoG;
+  });
+  separa(rot, fs * 1.05, m.t, H - m.b).forEach(r => {
+    el("text", {x: W - m.r + fs * .5, y: r.ly + fs * .33, "font-size": fs * .82, fill: "var(--tinta)"}, svg).textContent = r.g;
+    el("path", {class: "linha-rotulo", d: `M${W - m.r + 2} ${r.y} L${W - m.r + fs * .4} ${r.ly}`}, svg);
+  });
+  if (passo >= 1) {
+    el("path", {d: cl.map((v, i) => `${i ? "L" : "M"}${X(i)} ${Y(v)}`).join(""), fill: "none", stroke: "var(--tinta)", "stroke-width": 2.5}, svg);
+    cl.forEach((v, i) => el("circle", {cx: X(i), cy: Y(v), r: 3.5, fill: COR[0], stroke: "var(--papel)", "stroke-width": 1.2}, svg));
+    const ipico = cl.indexOf(Math.max(...cl));
+    el("text", {class: "halo", x: X(ipico), y: Y(cl[ipico]) - fs * .8, "text-anchor": "middle", "font-size": fs * .9, "font-weight": 600, fill: COR[0]}, svg).textContent = `clássicos vivos`;
+  }
+  DECADAS.forEach((d, i) => { const lx = X(i), ly = H - m.b + fs * 1.1; el("text", {x: lx, y: ly, "text-anchor": "end", "font-size": fs * .78, transform: `rotate(-40 ${lx} ${ly})`}, svg).textContent = d; });
+}
+
+// III · dispersão real (montarDispersao/destacar), na cor de cada destino
+// III · barras divergentes: quanto o típico sobe ou desce do passado para o presente
+const MEDIANAS = [0, 1, 2, 3].map(p => {
+  const v = LIVROS.filter(l => l.perfil === p).map(l => X2.pct[l.id]).filter(Boolean);
+  const md = a => { const o = [...a].sort((x, y) => x - y); return o[Math.floor((o.length - 1) / 2)]; };
+  return [md(v.map(x => x[0])), md(v.map(x => x[1]))];
+});
+function divergentes(svg, passo) {
+  const [W, H] = tamanho(svg);
+  const fs = H * .033, m = {t: fs * 3, b: fs * 3, l: W * .08, r: W * .08};
+  const X = v => m.l + (v + 80) / 140 * (W - m.l - m.r), bloco = (H - m.t - m.b) / 4;
+  [-75, -50, -25, 0, 25, 50].forEach(v => {
+    el("line", {x1: X(v), x2: X(v), y1: m.t - fs * .5, y2: H - m.b, stroke: v ? "#e4ddcd" : "var(--tinta)", "stroke-width": v ? 1 : 1.5}, svg);
+    el("text", {x: X(v), y: H - m.b + fs * 1.2, "text-anchor": "middle", "font-size": fs * .8}, svg).textContent = v > 0 ? `+${v}` : `${v}`;
+  });
+  el("text", {x: X(0), y: H - fs * .2, "text-anchor": "middle", "font-size": fs * .85, "font-style": "italic"}, svg).textContent = "pontos de posição: leitores hoje menos edições acumuladas";
+  el("text", {x: X(-2), y: fs * 1, "text-anchor": "end", "font-size": fs * .85, "font-style": "italic"}, svg).textContent = "← cai";
+  el("text", {x: X(2), y: fs * 1, "font-size": fs * .85, "font-style": "italic"}, svg).textContent = "sobe →";
+  [0, 1, 2, 3].forEach(p => {
+    const y0 = m.t + p * bloco, ativo = p === passo, op = ativo ? 1 : .35;
+    const dif = (MEDIANAS[p][1] - MEDIANAS[p][0]) * 100, ex = X2.pct[EXEMPLO[p]], dex = ex ? (ex[1] - ex[0]) * 100 : 0;
+    const bh = bloco * .3;
+    const barra = (v, y, h, cor, rot, it) => {
+      const x0 = X(0), x1 = X(v), xa = Math.min(x0, x1), w = Math.max(2, Math.abs(x1 - x0));
+      el("rect", {x: xa, y, width: w, height: h, rx: 2, fill: cor, "fill-opacity": op}, svg);
+      const fora = v >= 0 ? x0 - fs * .4 : x0 + fs * .4;
+      const t = el("text", {class: "halo", x: fora, y: y + h / 2 + fs * .32, "text-anchor": v >= 0 ? "end" : "start", "font-size": fs * (it ? .82 : .95), fill: "var(--tinta)", opacity: op}, svg);
+      t.innerHTML = `${it ? `<tspan font-style="italic">${rot}</tspan>` : `<tspan font-weight="600" fill="${cor}">${rot}</tspan>`} ${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}`;
+    };
+    barra(dif, y0 + bloco * .12, bh, COR[p], CURTO(p), false);
+    if (ex) barra(dex, y0 + bloco * .12 + bh + bloco * .08, bh * .45, "var(--tinta-2)", nome(EXEMPLO[p]), true);
+  });
+}
+
+// III · box plots de edições e leitores por destino
+function boxplots(svg) {
+  const [W, H] = tamanho(svg);
+  const fs = H * .032, ordem = [0, 1, 2, 3, 4], q = (a, f) => a[Math.min(a.length - 1, Math.floor(f * (a.length - 1)))];
+  const m = {t: fs * 2.6, b: fs * 3, l: fs * 6.2};
+  const meio = (W - m.l) / 2, alt = (H - m.t - m.b) / ordem.length;
+  [["edições (passado)", "edicoes", 4, m.l], ["leitores hoje", "leitores", 5, m.l + meio]].forEach(([t, campo, maxLog, x0]) => {
+    const w = meio - fs * 2.6, X = v => x0 + fs * .4 + log(Math.max(v, 1)) / maxLog * w;
+    el("text", {x: x0 + w / 2, y: fs * 1.2, "text-anchor": "middle", "font-size": fs * 1.05, "font-weight": 600, fill: "var(--tinta)"}, svg).textContent = t;
+    for (let e = 0; e <= maxLog; e++) {
+      el("line", {x1: X(10 ** e), x2: X(10 ** e), y1: m.t - fs * .4, y2: H - m.b, stroke: "#e4ddcd"}, svg);
+      if (e % 2 === 0) el("text", {x: X(10 ** e), y: H - m.b + fs * 1.15, "text-anchor": "middle", "font-size": fs * .75}, svg).textContent = 10 ** e >= 1000 ? `${10 ** e / 1000} mil` : 10 ** e;
+    }
+    ordem.forEach((p, i) => {
+      const v = LIVROS.filter(l => l.perfil === p).map(l => l[campo]).sort((a, b) => a - b);
+      const [p10, q1, md, q3, p90] = [.1, .25, .5, .75, .9].map(f => q(v, f)), y = m.t + i * alt + alt / 2, bh = alt * .42;
+      el("line", {x1: X(p10), x2: X(p90), y1: y, y2: y, stroke: COR[p] === COR[4] ? "#a99f8a" : COR[p], "stroke-width": 1.5}, svg);
+      el("rect", {x: X(q1), y: y - bh / 2, width: Math.max(2, X(q3) - X(q1)), height: bh, rx: 2, fill: COR[p], "fill-opacity": .8}, svg);
+      el("line", {x1: X(md), x2: X(md), y1: y - bh / 2, y2: y + bh / 2, stroke: "var(--tinta)", "stroke-width": 2.5}, svg);
+      el("text", {class: "halo", x: X(md), y: y - bh / 2 - fs * .25, "text-anchor": "middle", "font-size": fs * .72, fill: "var(--tinta)"}, svg).textContent = fmt(md);
+    });
+  });
+  ordem.forEach((p, i) => el("text", {x: m.l - fs * .5, y: m.t + i * alt + alt / 2 + fs * .33, "text-anchor": "end", "font-size": fs * .9, fill: p < 4 ? COR[p] : "var(--tinta-2)", "font-weight": 600}, svg).textContent = CURTO(p));
+  el("text", {x: (m.l + W) / 2, y: H - fs * .2, "text-anchor": "middle", "font-size": fs * .8, "font-style": "italic"}, svg).textContent = "caixa: metade do meio · traço: mediana · escala log";
+}
+
+// III · treemap: um retângulo por perfil, área = livros
+function treemap(svg) {
+  const [W, H] = tamanho(svg);
+  const fs = H * .034, tot = M.livros, est = D.resumo[4].livros, gap = 3;
+  const wEst = W * est / tot, outros = [0, 1, 2, 3], soma = outros.reduce((s, p) => s + D.resumo[p].livros, 0);
+  const caixa = (x, y, w, h, p) => {
+    el("rect", {x: x + gap / 2, y: y + gap / 2, width: w - gap, height: h - gap, rx: 3, fill: COR[p]}, svg);
+    const n = D.resumo[p].livros, claro = p === 4;
+    const c = claro ? "var(--tinta)" : "#fbf8f0";
+    const t1 = el("text", {x: x + fs * .6, y: y + fs * 1.5, "font-size": fs * (claro ? 1.3 : .95), "font-weight": 600, style: `fill:${c}`}, svg); t1.textContent = ["Clássico vivo", "Fenômeno", "Esquecido", "Redescoberto", "Estável"][p]; encaixa(t1, w - fs);
+    const t2 = el("text", {x: x + fs * .6, y: y + fs * (claro ? 3.1 : 2.6), "font-size": fs * (claro ? 1.1 : .85), style: `fill:${c}`}, svg); t2.textContent = `${fmt(n)} · ${pct(n / tot)}`; encaixa(t2, w - fs);
+  };
+  const hEst = H * est / tot;
+  caixa(0, 0, W, hEst, 4);
+  let x = 0;
+  outros.forEach(p => { const w = W * D.resumo[p].livros / soma; caixa(x, hEst, w, H - hEst, p); x += w; });
+}
+
+// IV · ampulheta: de cada 10 livros de cada idade, quantos seguem vivos (todos × romance)
+function ampulheta(svg) {
+  const [W, H] = tamanho(svg);
+  const fs = H * .031, T = D.sobrevivencia["Todos os gêneros"], Rm = Object.fromEntries(D.sobrevivencia.Romance.map(x => [x[0], x]));
+  const m = {t: fs * 2.6, b: fs * 1.2, l: fs * 4.2};
+  const col = (W - m.l) / 2, alt = (H - m.t - m.b) / T.length;
+  [["Todos os gêneros", 0], ["Romance", 1]].forEach(([t, k]) => el("text", {x: m.l + k * col + fs * .3, y: fs * 1.2, "font-size": fs * 1.05, "font-weight": 600, fill: k ? COR[2] : "var(--tinta)"}, svg).textContent = t);
+  T.forEach((f, i) => {
+    const y = m.t + i * alt;
+    el("text", {x: m.l - fs * .6, y: y + alt * .62, "text-anchor": "end", "font-size": fs * .85}, svg).textContent = f[0];
+    [[f[2], 0, COR[0]], [Rm[f[0]] ? Rm[f[0]][2] : null, 1, COR[2]]].forEach(([v, k, cor]) => {
+      if (v === null) return;
+      const lw = Math.min(alt * .42, (col - fs * 4) / 10.5), lh = alt * .72, x0 = m.l + k * col + fs * .3;
+      const cheio = v * 10;
+      for (let j = 0; j < 10; j++) {
+        const x = x0 + j * lw * 1.05, frac = Math.max(0, Math.min(1, cheio - j));
+        el("rect", {x, y: y + alt * .14, width: lw * .86, height: lh, rx: 1.5, fill: "none", stroke: "#cfc7b6"}, svg);
+        if (frac > 0) el("rect", {x, y: y + alt * .14 + lh * (1 - frac), width: lw * .86, height: lh * frac, rx: 1.5, fill: cor}, svg);
+      }
+      el("text", {x: x0 + 10 * lw * 1.05 + fs * .3, y: y + alt * .62, "font-size": fs * .85, fill: "var(--tinta)"}, svg).textContent = pct(v);
+    });
+  });
+}
+
+// V · fichas de biblioteca, com a janela final sombreada
+function fichas(div) {
+  div.innerHTML = X2.fichas.map(f => {
+    const s = f.serie, v0 = s[0][1], v1 = s[s.length - 1][1], ganho = (v1 / v0 - 1) * 100;
+    return `<article class="ficha">
+      <header><span class="versalete">Ficha</span><span>Nº ${f.id.replace(/\D/g, "").slice(-5)}</span></header>
+      <h4>${nome(f.id)}</h4><p class="autor">${f.autor}</p>
+      <svg class="mini-serie" data-id="${f.id}"></svg>
+      <footer><span>${data(s[0][0]).slice(0, 5)} · ${fmt(v0)}</span><span class="carimbo">+${ganho.toLocaleString("pt-BR", {maximumFractionDigits: 0})}%</span><span>${data(s[s.length - 1][0]).slice(0, 5)} · ${fmt(v1)}</span></footer>
+    </article>`;
+  }).join("");
+  div.querySelectorAll("svg.mini-serie").forEach(svg => {
+    const f = X2.fichas.find(x => x.id === svg.dataset.id), [W, H] = tamanho(svg);
+    const t0 = new Date(f.serie[0][0]), t1 = new Date(f.serie.at(-1)[0]);
+    const vs = f.serie.map(x => x[1]), lo = Math.min(...vs), hi = Math.max(...vs);
+    const X = d => (new Date(d) - t0) / (t1 - t0 || 1) * (W - 6) + 3, Y = v => H - 3 - (v - lo) / (hi - lo || 1) * (H - 6);
+    el("rect", {x: X(JANELA[0]), y: 0, width: X(JANELA[1]) - X(JANELA[0]), height: H, fill: COR[3], "fill-opacity": .12}, svg);
+    for (let k = 1; k <= 3; k++) el("line", {x1: 0, x2: W, y1: H * k / 4, y2: H * k / 4, stroke: "#c9d3e0", "stroke-width": .8}, svg);
+    el("path", {d: f.serie.map((x, k) => `${k ? "L" : "M"}${X(x[0])} ${Y(x[1])}`).join(""), fill: "none", stroke: "var(--encadernacao)", "stroke-width": 2}, svg);
+    el("circle", {cx: X(f.serie.at(-1)[0]), cy: Y(f.serie.at(-1)[1]), r: 3, fill: "var(--encadernacao)"}, svg);
+  });
+}
+
+// VI · inclinação: sem edição em pt → com edição em pt, um gênero por linha
+function slopePt(svg) {
+  const [W, H] = tamanho(svg);
+  const fs = H * .032, linhas = X2.halteres, m = {t: fs * 3, b: fs * 2.2};
+  const x1 = W * .3, x2 = W * .6, vmax = .7, Y = v => H - m.b - v / vmax * (H - m.t - m.b);
+  [["sem pt", x1, "#8f8672"], ["com pt", x2, COR[0]]].forEach(([t, x, c]) => {
+    el("text", {x, y: fs * 1.2, "text-anchor": "middle", "font-size": fs * 1.02, "font-weight": 600, fill: c}, svg).textContent = t;
+    el("line", {x1: x, x2: x, y1: m.t, y2: H - m.b, stroke: "var(--tinta-3)"}, svg);
+  });
+  [0, .25, .5].forEach(v => {
+    el("line", {x1, x2, y1: Y(v), y2: Y(v), stroke: "#e4ddcd", "stroke-dasharray": "3 4"}, svg);
+    el("text", {x: (x1 + x2) / 2, y: Y(v) - fs * .3, "text-anchor": "middle", "font-size": fs * .72, fill: "var(--tinta-3)"}, svg).textContent = pct(v);
+  });
+  linhas.forEach(h => {
+    el("line", {x1, x2, y1: Y(h.sem), y2: Y(h.com), stroke: COR[0], "stroke-width": 2.2, "stroke-opacity": .75}, svg);
+    el("circle", {cx: x1, cy: Y(h.sem), r: 4.5, fill: "#8f8672", stroke: "var(--papel)", "stroke-width": 1.5}, svg);
+    el("circle", {cx: x2, cy: Y(h.com), r: 4.5, fill: COR[0], stroke: "var(--papel)", "stroke-width": 1.5}, svg);
+  });
+  separa(linhas.map(h => ({h, y: Y(h.com)})), fs * 1.15, m.t, H - m.b).forEach(({h, y, ly}) => {
+    if (Math.abs(ly - y) > 2) el("path", {class: "linha-rotulo", d: `M${x2 + 6} ${y} L${x2 + fs * .6} ${ly}`}, svg);
+    el("text", {class: "halo", x: x2 + fs * .7, y: ly + fs * .33, "font-size": fs * .88, fill: "var(--tinta)"}, svg).innerHTML = `<tspan font-weight="600">${pct(h.com)}</tspan> ${h.genero}`;
+  });
+  separa(linhas.map(h => ({h, y: Y(h.sem)})), fs * 1.05, m.t, H - m.b).forEach(({h, y, ly}) => {
+    if (Math.abs(ly - y) > 2) el("path", {class: "linha-rotulo", d: `M${x1 - 6} ${y} L${x1 - fs * .6} ${ly}`}, svg);
+    el("text", {class: "halo", x: x1 - fs * .7, y: ly + fs * .33, "text-anchor": "end", "font-size": fs * .82, fill: "var(--tinta-2)"}, svg).textContent = `${h.genero} ${pct(h.sem)}`;
+  });
+}
+
+// VII · a barra do que o modelo explica
+function barraExplica(svg) {
+  const [W, H] = tamanho(svg);
+  const fs = H * .034, r = Object.fromEntries(X2.modelo.r2);
+  const aval = r["Random Forest"] - r["Random Forest sem avaliações"], outras = r["Random Forest sem avaliações"], sem = 1 - r["Random Forest"];
+  const y = H * .2, bh = H * .16, segs = [["avaliações", aval, COR[0], "#fbf8f0"], ["outras informações", outras, "#7fae9b", "#fbf8f0"], ["sem explicação", sem, "#e4ddcd", "var(--tinta)"]];
+  el("text", {x: 0, y: fs * 1.1, "font-size": fs * 1.1, "font-weight": 600, fill: "var(--tinta)"}, svg).textContent = "Da variação na popularidade dos livros…";
+  let x = 0;
+  segs.forEach(([t, v, c, tc], i) => {
+    const w = v * W;
+    el("rect", {x: x + 1, y, width: w - 2, height: bh, rx: 3, fill: c}, svg);
+    el("text", {x: x + fs * .6, y: y + bh * .55, "font-size": fs * 1.7, "font-weight": 600, style: `fill:${tc}`}, svg).textContent = pct(v);
+    const t1 = el("text", {x: x + fs * .2, y: y + bh + fs * 1.3 + (i === 1 ? 0 : 0), "font-size": fs * .85, fill: "var(--tinta)"}, svg); t1.textContent = t; encaixa(t1, w - fs * .4);
+    x += w;
+  });
+  ["R² da Random Forest no conjunto de teste. A parte das avaliações é o que o", "modelo perde sem elas; outras = gênero, edições, idade, nota e edição em pt."].forEach((t, k) =>
+    el("text", {x: 0, y: y + bh + fs * (2.8 + k * 1.1), "font-size": fs * .78, "font-style": "italic"}, svg).textContent = t);
+  // ranking das variáveis, em texto
+  const y2 = H * .58;
+  el("text", {x: 0, y: y2 - fs * 1.1, "font-size": fs * 1, "font-weight": 600, fill: "var(--tinta)"}, svg).textContent = "Peso de cada informação no modelo";
+  el("text", {x: 0, y: y2, "font-size": fs * .76, "font-style": "italic"}, svg).textContent = "permutation importance: queda do R² ao embaralhar a variável (não é %)";
+  X2.modelo.importancia.forEach(([n, v], i) => {
+    const yy = y2 + fs * 1.6 + i * fs * 1.45;
+    el("text", {x: 0, y: yy, "font-size": fs * .9, fill: "var(--tinta)"}, svg).textContent = `${i + 1}. ${n}`;
+    const w = Math.max(2, v / X2.modelo.importancia[0][1] * W * .45);
+    el("rect", {x: W * .42, y: yy - fs * .7, width: w, height: fs * .75, rx: 2, fill: i ? "#9fb7ad" : COR[0]}, svg);
+    el("text", {x: W * .42 + w + fs * .3, y: yy, "font-size": fs * .8}, svg).textContent = v.toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  });
+  el("text", {x: 0, y: H - fs * .2, "font-size": fs * .78, "font-style": "italic"}, svg).textContent = `Para comparar: uma regressão linear explica ${pct(r["Regressão linear"])}.`;
+}
+
+// VI · ondas de reedição: um painel por livro, com os momentos históricos marcados
+Object.assign(ROTULO, {OL893414W: "Duna", OL27482W: "O Hobbit", OL29983W: "Mulherzinhas", OL468431W: "O Grande Gatsby", OL10263W: "O Pequeno Príncipe", OL1168083W: "1984"});
+function paineisOndas(div) {
+  div.innerHTML = X2.ondas.map((o, k) => `<figure class="onda"><figcaption><i>${nome(o.id)}</i> <span>${o.ano}</span></figcaption><svg data-k="${k}"></svg></figure>`).join("");
+  div.querySelectorAll("svg").forEach(svg => {
+    const o = X2.ondas[+svg.dataset.k], [W, H] = tamanho(svg);
+    const fs = Math.max(9, H * .08), m = {t: fs * (1.2 + o.eventos.length * 1.05), b: fs * 1.4, l: 2, r: 4};
+    const a0 = 1950, a1 = 2022, max = Math.max(...o.serie.map(x => x[1]));
+    const X = a => m.l + (a - a0) / (a1 - a0) * (W - m.l - m.r), Y = v => H - m.b - v / max * (H - m.t - m.b);
+    [1960, 1980, 2000, 2020].forEach(a => {
+      el("line", {x1: X(a), x2: X(a), y1: m.t, y2: H - m.b, stroke: "#e4ddcd"}, svg);
+      el("text", {x: X(a), y: H - fs * .2, "text-anchor": "middle", "font-size": fs * .8}, svg).textContent = a;
+    });
+    const pts = o.serie.map(([a, v]) => `${X(a)} ${Y(v)}`);
+    el("path", {d: `M${X(a0)} ${Y(0)}L${pts.join("L")}L${X(a1)} ${Y(0)}Z`, fill: COR[0], "fill-opacity": .18}, svg);
+    el("path", {d: `M${pts.join("L")}`, fill: "none", stroke: COR[0], "stroke-width": 1.8}, svg);
+    const val = Object.fromEntries(o.serie);
+    o.eventos.forEach(([a, t], j) => {
+      const x = X(a), y = Y(val[a] || 0), ly = fs * (.9 + j * 1.05);
+      el("line", {x1: x, x2: x, y1: ly + fs * .2, y2: y - 2, stroke: "var(--tinta)", "stroke-width": .9, "stroke-dasharray": "2 2"}, svg);
+      el("circle", {cx: x, cy: y, r: 2.8, fill: "var(--tinta)"}, svg);
+      const dir = x < W * .6;
+      const tx = el("text", {class: "halo", x: x + (dir ? 3 : -3), y: ly, "text-anchor": dir ? "start" : "end", "font-size": fs * .82, fill: "var(--tinta)"}, svg);
+      tx.textContent = `${a} · ${t}`;
+    });
+  });
+}
+
+// VI · pictograma: de cada 10 livros que voltaram / não voltaram, quantos seguem vivos
+function pictogramaVolta(svg) {
+  const [W, H] = tamanho(svg);
+  const fs = H * .038, v = X2.reavaliacao.idiomas;
+  const linhas = [["em 5 idiomas ou mais", v["5+"], COR[0]], ["em 2 a 4 idiomas", v["2-4"], "#7fae9b"], ["em 1 idioma só", v["1"], "#b9ab8e"]];
+  const lw = Math.min(W / 16, H * .07), lh = lw * 1.6, bloco = H / 3;
+  linhas.forEach(([t, d, cor], i) => {
+    const y0 = fs * 1.1 + i * bloco;
+    el("text", {x: 0, y: y0, "font-size": fs * .95, fill: "var(--tinta)", "font-weight": 600}, svg).textContent = `${fmt(d.n)} livros publicados ${t}`;
+    const cheio = d.vivos * 10, y = y0 + fs * .8;
+    for (let j = 0; j < 10; j++) {
+      const x = j * lw * 1.15, frac = Math.max(0, Math.min(1, cheio - j));
+      el("rect", {x, y, width: lw, height: lh, rx: 2, fill: "none", stroke: "#cfc7b6", "stroke-width": 1.2}, svg);
+      if (frac > 0) el("rect", {x, y: y + lh * (1 - frac), width: lw, height: lh * frac, rx: 2, fill: cor}, svg);
+    }
+    el("text", {x: 10 * lw * 1.15 + fs * .4, y: y + lh * .75, "font-size": fs * 1.9, "font-weight": 600, style: `fill:${i === 2 ? "var(--tinta-2)" : COR[0]}`}, svg).textContent = pct(d.vivos);
+    el("text", {x: 0, y: y + lh + fs * 1.1, "font-size": fs * .8, "font-style": "italic"}, svg).textContent = `de cada 10, ${Math.round(d.vivos * 10)} ${Math.round(d.vivos * 10) === 1 ? "segue vivo" : "seguem vivos"} hoje`;
+  });
+}
+
+/* ---------------- as páginas ---------------- */
+const cl = R("Clássico vivo"), fe = R("Fenômeno recente"), es = R("Esquecido"), rd = R("Redescoberto / em alta");
+const pp = L.OL66554W, ie = L.OL18020194W, cf = L.OL1088783W;
+const M = D.meta;
+
+const SPREADS = [
+  { // capa
+    nome: "capa",
+    esq: () => ({cls: "guarda", html: ""}),
+    dir: () => ({cls: "capa", html: `
+      <div class="miolo">
+        <div class="creditos">Book Trends · ${M.livros.toLocaleString("pt-BR")} livros</div>
+        <div style="display:grid;gap:3cqh">
+          <div class="filete"></div>
+          <h1>Livros que<br>desafiam o tempo</h1>
+          <p class="sub">O que mantém uma obra viva décadas depois de publicada</p>
+          <div class="filete"></div>
+        </div>
+        <div style="display:grid;gap:1.2cqh">
+          <canvas id="estante" aria-label="Estante com os ${cl.livros} clássicos vivos em ordem de publicação"></canvas>
+          <p style="font-size:2cqh;font-style:italic;color:#cdbf9c">Na capa, os ${cl.livros} clássicos vivos da base em ordem de publicação; a altura de cada lombada mostra as edições.</p>
+        </div>
+        <div class="creditos" style="line-height:1.5">${AUTORES_BR}</div>
+      </div>`}),
+    depois: () => estante(document.getElementById("estante"))
+  },
+  { // folha de rosto + sumário
+    nome: "sumario",
+    esq: () => ({html: `
+      <div class="miolo" style="justify-content:center;text-align:center;gap:4cqh">
+        <h2 style="font-size:6.4cqh;font-weight:500">Livros que desafiam o tempo</h2>
+        <p class="legenda" style="font-size:3cqh">Uma investigação com os dados da Open Library<br>sobre ${M.livros.toLocaleString("pt-BR")} livros conhecidos</p>
+        <p class="versalete" style="color:var(--tinta-2);line-height:1.6">${AUTORES_BR}</p>
+        <p class="legenda">${M.coletas} coletas, de ${data(M.primeira_coleta)} a ${data(M.ultima_coleta)}</p>
+      </div>`, folio: "i"}),
+    dir: () => ({html: `
+      <div class="miolo">
+        <h2 style="font-size:5.6cqh">Sumário</h2>
+        <ul class="sumario">
+          ${[
+            ["I", "A pergunta", "cap1"], ["", "Quadro: e os mais vendidos?", "mais-vendidos"], ["", "Quadro: os mais lidos hoje", "mais-lidos"], ["II", "A estante inteira", "cap2"],
+            ["III", "Os quatro destinos", "cap3"], ["IV", "Quanto tempo dura um gênero", "cap4"],
+            ["V", "Os que voltaram", "cap5"], ["VI", "O livro e o seu tempo", "ondas"], ["VII", "E o Brasil?", "cap6"], ["VIII", "O que explica a popularidade", "cap7"], ["", "Conclusão", "conclusao"],
+            ["", "Apêndice: as métricas", "apendice"], ["", "Critérios e robustez", "apendice2"], ["", "Notas e colofão", "notas"]
+          ].map(([n, t, alvo]) => `<li><button data-ir="${alvo}"><span class="num">${n}</span><span class="tit">${t}</span><span class="pg">${pagina(alvo)}</span></button></li>`).join("")}
+        </ul>
+        <p class="nota">Dados finais da coleta, de ${data(M.primeira_coleta)} a ${data(M.ultima_coleta)}.</p>
+      </div>`, folio: "ii"})
+  },
+  { // I · a pergunta
+    nome: "cap1", passos: 2,
+    esq: (p) => ({cabeco: "Capítulo I", html: `<div class="miolo" id="texto-passo">${textoCap1(p)}</div>`, folio: pagina("cap1")}),
+    dir: () => ({html: `<div class="miolo" style="inset:6cqh 7cqw 8cqh 8cqw"><svg class="grafico" id="g-pilha" role="img" aria-label="Edições e leitores de Orgulho e Preconceito e de É Assim que Acaba, sobre a base inteira"></svg></div>`, folio: pagina("cap1") + 1}),
+    depois: (p) => reguas(document.getElementById("g-pilha"), p)
+  },
+  { // quadro · os mais vendidos
+    nome: "mais-vendidos",
+    esq: () => ({cabeco: "Quadro", html: `<div class="miolo">
+        <h3 style="font-size:4.8cqh">E os mais vendidos?</h3>
+        <p>As listas de mais vendidos contam cópias acumuladas por séculos: <i>Dom Quixote</i> vende desde 1605. Este livro conta outra coisa, com os dados da Open Library:</p>
+        <p><b>Edições</b> são as versões catalogadas de cada obra. Livros em domínio público, como os de Jane Austen, acumulam milhares.</p>
+        <p><b>Leitores</b> são os usuários do site, criado em 2007, que marcaram o livro como “quero ler”, “lendo” ou “já li”. Medem interesse registrado, não leitura comprovada: uma foto de agora, de um público jovem que lê muito em inglês.</p>
+        <p class="nota">Como comparar a bilheteria de todos os tempos com o top 10 da semana. Por isso o livro compara cada obra com as da mesma época.</p></div>`, folio: pagina("mais-vendidos")}),
+    dir: () => ({html: `<div class="miolo" style="gap:1.4cqh">
+        <p>Os quatro mais vendidos que estão na base são <b>clássicos vivos</b>, mas nenhum chega aos 15 com mais leitores hoje:</p>
+        <div class="cartoes" id="g-vendidos"></div>
+        <p class="legenda">Posições entre os ${fmt(M.livros)} livros da base. Vendas como aparecem em listas na internet; variam muito entre fontes.</p></div>`, folio: pagina("mais-vendidos") + 1}),
+    depois: () => cartoesVendidos(document.getElementById("g-vendidos"))
+  },
+  { // quadro · os mais lidos
+    nome: "mais-lidos",
+    esq: () => ({cabeco: "Quadro", html: `<div class="miolo">
+        <h3 style="font-size:4.4cqh">Os 15 mais lidos hoje na Open Library</h3>
+        <div class="numero-grande" style="font-size:8cqh">${TOP.filter(l => l.perfil === 1).length} de 15</div>
+        <p>são fenômenos recentes, publicados de 1997 para cá. O mais lido, <i>${TITULO_BR[TOP[0].id]}</i>, tem ${mil(TOP[0].leitores)} leitores.</p>
+        <p>Só ${TOP.filter(l => l.perfil === 0).length} clássicos vivos chegam a essa lista: <i>1984</i>, em ${TOP.findIndex(l => l.id === "OL1168083W") + 1}º, e <i>Orgulho e Preconceito</i>, em ${TOP.findIndex(l => l.id === "OL66554W") + 1}º, o mais velho dos quinze, de ${pp.ano}.</p>
+        <p>Nenhum dos mais vendidos de todos os tempos está aqui: a lista mostra o que se lê agora.</p>
+        <p class="nota">Leitores na Open Library na última coleta (${data(M.ultima_coleta)}). Títulos das edições brasileiras; <i>Icebreaker</i> foi lançado no Brasil com o título original.</p></div>`, folio: pagina("mais-lidos")}),
+    dir: () => ({html: `<div class="miolo" style="inset:6cqh 6cqw 7cqh 6cqw" id="g-top"></div>`, folio: pagina("mais-lidos") + 1}),
+    depois: () => listaTop(document.getElementById("g-top"))
+  },
+  { // II · a estante inteira
+    nome: "cap2", passos: 2,
+    esq: (p) => ({cabeco: "Capítulo II", html: `<div class="miolo" id="texto-passo">${textoCap2(p)}</div>`, folio: pagina("cap2")}),
+    dir: () => ({html: `<div class="miolo" style="inset:6cqh 6cqw 7cqh 7cqw;gap:1cqh"><div style="flex:1;min-height:0"><svg class="grafico" id="g-hist" role="img" aria-label="Livros da base por década e gênero"></svg></div><p class="legenda">Fig. II.1 · Livros da base por década de publicação, empilhados por gênero. Os anteriores a 1900 estão juntos no primeiro ponto.</p></div>`, folio: pagina("cap2") + 1}),
+    depois: (p) => areaGeneros(document.getElementById("g-hist"), p)
+  },
+  { // abertura do cap. III
+    nome: "cap3",
+    esq: () => ({html: `
+      <div class="miolo" style="justify-content:center;gap:5cqh">
+        <div class="numero-grande" style="font-size:16cqh">III</div>
+        <h2 style="font-size:8cqh">Os quatro<br>destinos</h2>
+        <blockquote style="margin:4cqh 0 0;font-style:italic;color:var(--tinta-2);font-size:3.2cqh;max-width:85%">
+          “De fazer muitos livros não há fim.”
+          <footer class="versalete" style="font-style:normal;margin-top:1cqh;font-size:2.4cqh">Eclesiastes 12:12</footer>
+        </blockquote>
+      </div>`, folio: pagina("cap3")}),
+    dir: () => ({cabeco: "Os quatro destinos", html: `
+      <div class="miolo">
+        <p class="capitular">Todo livro carrega dois números. O primeiro é o passado: quantas vezes alguém decidiu que valia a pena imprimi-lo de novo. O segundo é o presente: quantas pessoas o têm hoje na estante, lendo ou querendo ler.</p>
+        <p>Para ser justo com os livros antigos, cada um é comparado só com os da sua época: um livro de 1950 com os de 1950. Cruzando as duas posições, os ${M.livros.toLocaleString("pt-BR")} livros se separam em cinco perfis. Um deles, o dos estáveis, reúne ${pct(R("Estável").livros / M.livros)} da base: livros sem destaque em nenhuma direção. Os outros quatro são os destinos que contam a história deste livro.<sup class="ref">1</sup></p>
+        <p class="nota"><sup class="ref">1</sup> Edições e leitores segundo a Open Library. “Passado” aqui são as edições acumuladas ao longo da vida do livro, contadas hoje, não uma medição feita no passado. Épocas são décadas, as mais antigas agrupadas até ter 50 livros.</p>
+      </div>`, folio: pagina("cap3") + 1})
+  },
+  { // III · quadrantes, em passos
+    nome: "cap3-grafico", passos: 5,
+    esq: (p) => ({cabeco: "Capítulo III", html: `<div class="miolo" id="texto-passo">${textoPasso(p)}</div>`, folio: pagina("cap3") + 2}),
+    dir: () => ({html: `
+      <div class="miolo" style="inset:6cqh 7cqw 8cqh 8cqw;gap:1cqh">
+        <div style="flex:1;min-height:0"><svg class="grafico" id="disp" role="img" aria-label="Edições publicadas por leitores hoje, um ponto por livro, em escala logarítmica"></svg></div>
+        <p class="legenda" id="legenda-passo"></p>
+      </div>`, folio: pagina("cap3") + 3}),
+    depois: (p) => passoGrafico(p)
+  },
+  { // III · setas
+    nome: "cap3-inclinacao", passos: 4,
+    esq: (p) => ({cabeco: "Capítulo III", html: `<div class="miolo" id="texto-passo">${textoInclinacao(p)}</div>`, folio: pagina("cap3-inclinacao")}),
+    dir: () => ({html: `<div class="miolo" style="inset:5cqh 6cqw 7cqh 7cqw"><svg class="grafico" id="g-incl" role="img" aria-label="Quanto cada destino sobe ou desce de posição do passado para o presente"></svg></div>`, folio: pagina("cap3-inclinacao") + 1}),
+    depois: (p) => divergentes(document.getElementById("g-incl"), p)
+  },
+  { // III · os quatro lado a lado
+    nome: "cap3-destinos",
+    esq: () => ({cabeco: "Capítulo III", html: `
+      <div class="miolo">
+        <h3 style="font-size:4.6cqh">O passado não garante o futuro</h3>
+        <p>Um clássico vivo típico tem ${fmt(cl.mediana_edicoes)} edições e ${fmt(cl.mediana_idade)} anos. Um esquecido típico tem ${fmt(es.mediana_edicoes)} edições: ser reimpresso muitas vezes no seu tempo não bastou.</p>
+        <p>Os fenômenos recentes fazem o caminho inverso. Com só ${fmt(fe.mediana_edicoes)} edições, têm a maior mediana de leitores da base: ${fmt(fe.mediana_leitores)}.<sup class="ref">2</sup></p>
+        <p>A pergunta dos próximos capítulos é o que esses ${fmt(fe.livros)} fenômenos precisam para virar, daqui a cinquenta anos, o próximo grupo de clássicos.</p>
+        <p class="nota"><sup class="ref">2</sup> Medianas por perfil; os ${fmt(R("Estável").livros)} livros “estáveis”, sem destaque, aparecem em cinza para comparar. Tabela completa no Apêndice.</p>
+      </div>`, folio: pagina("cap3-destinos")}),
+    dir: () => ({html: `<div class="miolo" style="inset:6cqh 6cqw 7cqh 6cqw"><svg class="grafico" id="g-box" role="img" aria-label="Edições e leitores de cada destino em caixas"></svg></div>`, folio: pagina("cap3-destinos") + 1}),
+    depois: () => boxplots(document.getElementById("g-box"))
+  },
+  { // III · waffle
+    nome: "cap3-proporcao",
+    esq: () => ({cabeco: "Capítulo III", html: `<div class="miolo">
+        <h3 style="font-size:4.6cqh">Destinos são exceção</h3>
+        <p>Somados, os quatro destinos reúnem ${fmt(quatro)} dos ${fmt(M.livros)} livros, ou ${pct(quatro / M.livros)}.</p>
+        <p>Os outros ${fmt(R("Estável").livros)} seguem estáveis: são conhecidos, têm leitores, mas não se destacam em nenhuma direção. É o destino mais comum de um livro que deu certo.</p>
+        <p>Mas os poucos fenômenos recentes, ${pct(fe.livros / M.livros)} dos livros, ficam com ${fe.pct_leitores.toLocaleString("pt-BR")}% de todos os leitores da base.</p>
+        <p class="nota">A área de cada retângulo é proporcional ao número de livros do perfil.</p></div>`, folio: pagina("cap3-proporcao")}),
+    dir: () => ({html: `<div class="miolo" style="inset:6cqh 7cqw 8cqh 8cqw"><svg class="grafico" id="g-waffle" role="img" aria-label="Retângulos proporcionais ao número de livros de cada perfil"></svg></div>`, folio: pagina("cap3-proporcao") + 1}),
+    depois: () => treemap(document.getElementById("g-waffle"))
+  },
+  { // IV · mapa de calor
+    nome: "cap4",
+    esq: () => ({cabeco: "Capítulo IV", html: `<div class="miolo">
+        <div class="numero-grande" style="font-size:9cqh">IV</div>
+        <h2 style="font-size:5.4cqh">Quanto tempo dura um gênero</h2>
+        <p>De cada 10 livros de cada idade, quantos seguem vivos: com ${fmt(M.limiar_vivo)} leitores ou mais hoje.<sup class="ref">1</sup></p>
+        ${textoCap4()}
+        <p class="nota"><sup class="ref">1</sup> ${pct(LIVROS.filter(l => l.leitores >= M.limiar_vivo).length / M.livros)} da base. Limite fixo.</p></div>`, folio: pagina("cap4")}),
+    dir: () => ({html: `<div class="miolo" style="inset:6cqh 6cqw 8cqh 6cqw;gap:1cqh"><div style="flex:1;min-height:0"><svg class="grafico" id="g-calor" role="img" aria-label="De cada 10 livros de cada idade, quantos seguem vivos"></svg></div><p class="legenda">Fig. IV.1 · De cada 10 livros de cada idade, quantos seguem vivos: todos os gêneros e só o romance.</p></div>`, folio: pagina("cap4") + 1}),
+    depois: () => ampulheta(document.getElementById("g-calor"))
+  },
+  { // V · barras de ganho
+    nome: "cap5",
+    esq: () => ({cabeco: "Capítulo V", html: `<div class="miolo">
+        <div class="numero-grande" style="font-size:9cqh">V</div>
+        <h2 style="font-size:5.4cqh">Os que voltaram</h2>
+        ${textoCap5()}
+        <p class="nota">A Open Library atualiza os contadores em lotes, a cada uma ou duas semanas; por isso as linhas andam em degraus. A janela de 16 dias é curta e pode captar um desses lotes: “redescoberto” indica um movimento recente, não uma tendência longa.</p></div>`, folio: pagina("cap5")}),
+    dir: () => ({html: `<div class="miolo" style="inset:6cqh 6cqw 8cqh 7cqw"><div class="fichas" id="g-fichas"></div></div>`, folio: pagina("cap5") + 1}),
+    depois: () => fichas(document.getElementById("g-fichas"))
+  },
+  { // VI · ondas de reedição
+    nome: "ondas",
+    esq: () => ({cabeco: "Capítulo VI", html: `<div class="miolo">
+        <div class="numero-grande" style="font-size:9cqh">VI</div>
+        <h2 style="font-size:5.4cqh">O livro e o seu tempo</h2>
+        <p>Cada edição tem uma data. Contando quantas edições de um livro saíram em cada ano, dá para ver em que épocas alguém quis lê-lo.</p>
+        <p>Os clássicos não têm uma vida só: têm ondas. Elas aparecem quando um filme chega aos cinemas, quando o livro faz aniversário ou cai em domínio público, ou quando o próprio ano do título chega.</p>
+        <p class="nota">${fmt(X2.volta.edicoes_datadas)} edições datadas de ${fmt(X2.volta.livros_ed)} livros (Open Library). Cada curva mostra a parte do livro no catálogo de cada ano, em relação à sua média, suavizada em 3 anos; assim, as importações em massa do catálogo em 2017 e 2021 não viram falsos picos.</p></div>`, folio: pagina("ondas")}),
+    dir: () => ({html: `<div class="miolo" style="inset:6cqh 6cqw 8cqh 7cqw"><div class="ondas" id="g-ondas"></div></div>`, folio: pagina("ondas") + 1}),
+    depois: () => paineisOndas(document.getElementById("g-ondas"))
+  },
+  { // VI · o que mantém um livro vivo
+    nome: "ondas-volta",
+    esq: () => ({cabeco: "Capítulo VI", html: `<div class="miolo">
+        <h3 style="font-size:4.6cqh">Quem circula, fica</h3>
+        <p>Para reduzir o risco de causalidade reversa, este teste usa só dados até 1999, sobre ${fmt(X2.reavaliacao.n)} livros de sucesso no passado.</p>
+        <p>Os mais traduzidos no século XX seguem mais vivos: ${pct(X2.reavaliacao.idiomas["5+"].vivos)} dos que saíram em 5 idiomas ou mais, contra ${pct(X2.reavaliacao.idiomas["1"].vivos)} dos que ficaram em um só.</p>
+        <p>Voltar aponta na mesma direção, com menos força: entre os ${fmt(X2.reavaliacao.volta1999.n)} publicados até 1950, os reeditados de novo décadas depois têm ${pct(X2.reavaliacao.volta1999.sim)} de vivos hoje; os que não voltaram, ${pct(X2.reavaliacao.volta1999.nao)} (p ≈ 0,10). A direção se repete nos três limiares, mas só é significativa a 5% com 100 leitores.</p>
+        <p class="nota">Num modelo de regressão logística, só a circulação até 1999 (edições, idiomas e retornos) acerta quem está vivo hoje em ${pct(X2.reavaliacao.auc.circulacao)} dos pares (AUC); nota, páginas e gênero, em ${pct(X2.reavaliacao.auc.livro)}, quase o acaso (50%). Com 100 ou 300 leitores, mesma direção (Tabela D).</p></div>`, folio: pagina("ondas-volta")}),
+    dir: () => ({html: `<div class="miolo" style="inset:7cqh 7cqw 8cqh 8cqw"><svg class="grafico" id="g-volta" role="img" aria-label="De cada 10 livros, por número de idiomas em que foram publicados até 1999, quantos seguem vivos"></svg></div>`, folio: pagina("ondas-volta") + 1}),
+    depois: () => pictogramaVolta(document.getElementById("g-volta"))
+  },
+  { // VI · barras agrupadas
+    nome: "cap6",
+    esq: () => ({cabeco: "Capítulo VII", html: `<div class="miolo">
+        <div class="numero-grande" style="font-size:9cqh">VII</div>
+        <h2 style="font-size:5.4cqh">E o Brasil?</h2>
+        ${textoCap6()}
+        <p class="nota">A relação vale nos dois sentidos: livros populares têm mais chance de ser traduzidos, e a tradução leva o livro a mais leitores. Os dados não separam uma coisa da outra.</p></div>`, folio: pagina("cap6")}),
+    dir: () => ({html: `<div class="miolo" style="inset:6cqh 6cqw 8cqh 6cqw;gap:1cqh"><div style="flex:1;min-height:0"><svg class="grafico" id="g-pt" role="img" aria-label="Porcentagem de livros vivos sem e com edição em português, por gênero"></svg></div><p class="legenda">Fig. VII.1 · % de livros vivos (200+ leitores) em cada gênero, sem e com edição em português (Open Library e Google Books).</p></div>`, folio: pagina("cap6") + 1}),
+    depois: () => slopePt(document.getElementById("g-pt"))
+  },
+  { // VII · o modelo
+    nome: "cap7",
+    esq: () => ({cabeco: "Capítulo VIII", html: `<div class="miolo">
+        <div class="numero-grande" style="font-size:9cqh">VIII</div>
+        <h2 style="font-size:5.4cqh">O que explica a popularidade</h2>
+        ${textoCap7()}
+        <p class="nota">Análise de Yasmin Mano (issue #10). Estima a popularidade atual; a permanência é testada no cap. VI (Tabela E).</p></div>`, folio: pagina("cap7")}),
+    dir: () => ({html: `<div class="miolo" style="inset:6cqh 6cqw 8cqh 6cqw"><svg class="grafico" id="g-modelo" role="img" aria-label="Importância das variáveis e R² dos modelos"></svg></div>`, folio: pagina("cap7") + 1}),
+    depois: () => barraExplica(document.getElementById("g-modelo"))
+  },
+  { // conclusão
+    nome: "conclusao",
+    esq: () => ({cabeco: "Conclusão", html: `<div class="miolo">
+        <h2 style="font-size:5cqh">O que mantém uma obra relevante?</h2>
+        <p><b>O sucesso editorial no passado não garante a permanência.</b> Dos ${fmt(X2.volta.total)} livros mais reeditados do seu tempo, só ${pct(X2.volta.vivos)} seguem com leitores hoje.</p>
+        <p><b>As características observadas explicam pouco.</b> Nota, tamanho e gênero distinguem quase como o acaso os que ficam dos que somem. Não quer dizer que a qualidade literária seja irrelevante: estas medidas não a capturam.</p>
+        <p><b>A circulação histórica distingue muito mais.</b> Os livros que ganharam traduções e edições ainda no século XX são os que mais seguem lidos, e o padrão aparece antes dos leitores de hoje.</p>
+        <p class="nota">Caps. III, VI e VIII; critérios e testes de robustez no Apêndice.</p></div>`, folio: pagina("conclusao")}),
+    dir: () => ({html: `<div class="miolo" style="gap:2.4cqh">
+        <p>Os resultados não estabelecem causa, mas sugerem que a longevidade de um livro está associada à capacidade de alcançar novos públicos e de permanecer presente em contextos históricos diferentes, como mostram as voltas que coincidem com filmes, aniversários e domínio público.</p>
+        <p style="font-family:var(--serif-display);font-size:3.8cqh;line-height:1.25;color:var(--encadernacao)">Um livro desafia o tempo quando novas gerações encontram motivos para reeditá-lo, traduzi-lo e relê-lo.</p>
+        <p class="nota">Limites: “leitores” mede interesse registrado na Open Library, de público jovem que lê muito em inglês, numa foto de ${Math.round((new Date(M.ultima_coleta) - new Date(M.primeira_coleta)) / 864e5)} dias. Os padrões não permitem prever se um livro de hoje será lido daqui a cem anos.</p></div>`, folio: pagina("conclusao") + 1})
+  },
+  { // apêndice
+    nome: "apendice",
+    esq: () => ({cabeco: "Apêndice", html: `
+      <div class="miolo">
+        <h2 style="font-size:5.4cqh">Apêndice: as métricas</h2>
+        <table>
+          <thead><tr><th>Perfil</th><th>Livros</th><th>Leitores</th><th>Edições</th><th>Idade</th><th>% leitores</th></tr></thead>
+          <tbody>${D.resumo.map((r, i) => `<tr><td><span style="display:inline-block;width:.8em;height:.8em;border-radius:2px;background:${COR[i]};margin-right:.4em"></span>${r.perfil.replace(" / em alta", "")}</td><td>${fmt(r.livros)}</td><td>${fmt(r.mediana_leitores)}</td><td>${fmt(r.mediana_edicoes)}</td><td>${fmt(r.mediana_idade)}</td><td>${r.pct_leitores.toLocaleString("pt-BR")}%</td></tr>`).join("")}</tbody>
+        </table>
+        <p class="legenda">Tabela A · Perfis na última coleta (${data(M.ultima_coleta)}). Leitores, edições e idade são medianas; idade em anos desde a primeira publicação. A última coluna é a parte de todos os leitores da base que cabe a cada perfil.</p>
+      </div>`, folio: pagina("apendice")}),
+    dir: () => ({cabeco: "Apêndice", html: `
+      <div class="miolo">
+        <h3 style="font-size:4.2cqh">Como cada perfil é definido</h3>
+        <p>Cada livro é comparado com os publicados na mesma época. “Quartil de cima” quer dizer estar entre os 25% com mais edições ou mais leitores dela.</p>
+        <table>
+          <thead><tr><th>Perfil</th><th style="text-align:left">Regra</th></tr></thead>
+          <tbody>
+            <tr><td>Clássico vivo</td><td style="text-align:left">Publicado até 1976; quartil de cima em edições e em leitores</td></tr>
+            <tr><td>Fenômeno recente</td><td style="text-align:left">De 1997 em diante; entre os 10% mais lidos</td></tr>
+            <tr><td>Esquecido</td><td style="text-align:left">Até 1996; edições acima da mediana, leitores no quartil de baixo</td></tr>
+            <tr><td>Redescoberto</td><td style="text-align:left">Até 1996; entre os 10% que mais cresceram de ${data(JANELA[0]).slice(0, 5)} a ${data(JANELA[1]).slice(0, 5)} (com 50+ leitores no início)</td></tr>
+            <tr><td>Estável</td><td style="text-align:left">Todos os outros</td></tr>
+          </tbody>
+        </table>
+        <p class="legenda">Tabela B · Quando um livro cumpre mais de uma regra, vale a de cima.</p>
+      </div>`, folio: pagina("apendice") + 1})
+  },
+  { // apêndice: critérios e robustez
+    nome: "apendice2",
+    esq: () => ({cabeco: "Apêndice", html: `<div class="miolo" style="gap:1.6cqh">
+        <h3 style="font-size:4cqh">Por que estes critérios</h3>
+        <table style="font-size:2.05cqh">
+          <thead><tr><th>Critério</th><th style="text-align:left">Valor e motivo</th></tr></thead>
+          <tbody>
+            <tr><td>Vivo</td><td style="text-align:left">200+ leitores: cerca de 1 em cada 5 livros; fixo, para não mudar com o tamanho da base</td></tr>
+            <tr><td>Clássico</td><td style="text-align:left">Até 1976: 50 anos ou mais antes da coleta</td></tr>
+            <tr><td>Esquecido, redescoberto</td><td style="text-align:left">Até 1996: 30 anos ou mais</td></tr>
+            <tr><td>Recente</td><td style="text-align:left">De 1997 em diante</td></tr>
+            <tr><td>“Entre os mais”</td><td style="text-align:left">Quartil de cima (25%) da época; fenômenos: 10% mais lidos</td></tr>
+            <tr><td>Redescoberta</td><td style="text-align:left">Crescimento de 13/11 a 29/11: a maior janela com o mesmo agrupamento de edições para todos</td></tr>
+          </tbody>
+        </table>
+        <p class="legenda">Tabela C · Os cortes são convenções operacionais; a Tabela D mostra que as conclusões não dependem do limiar de “vivo”.</p></div>`, folio: pagina("apendice2")}),
+    dir: () => ({cabeco: "Apêndice", html: `<div class="miolo" style="gap:1.3cqh">
+        <table style="font-size:1.95cqh">
+          <thead><tr><th>Limiar de vivo</th>${X2.reavaliacao.sensibilidade.map(x => `<th>${x.limiar}</th>`).join("")}</tr></thead>
+          <tbody>
+            <tr><td>Vivos entre os ${fmt(X2.volta.total)}</td>${X2.reavaliacao.sensibilidade.map(x => `<td>${pct(x.vivos_1438)}</td>`).join("")}</tr>
+            <tr><td>1 idioma → 5+</td>${X2.reavaliacao.sensibilidade.map(x => `<td>${pct(x.idi1)} → ${pct(x.idi5)}</td>`).join("")}</tr>
+            <tr><td>Voltou × não voltou</td>${X2.reavaliacao.sensibilidade.map(x => `<td>${pct(x.voltou)} × ${pct(x.nao_voltou)}</td>`).join("")}</tr>
+            <tr><td>AUC livro × circulação</td>${X2.reavaliacao.sensibilidade.map(x => `<td>${x.auc_livro.toFixed(2).replace(".", ",")} × ${x.auc_circ.toFixed(2).replace(".", ",")}</td>`).join("")}</tr>
+          </tbody>
+        </table>
+        <p class="legenda">Tabela D · Sensibilidade ao limiar de “vivo”. A direção dos resultados se mantém nos três.</p>
+        <table style="font-size:1.85cqh">
+          <thead><tr><th>Modelo</th><th style="text-align:left">Objetivo · validação</th></tr></thead>
+          <tbody>
+            <tr><td>Random Forest</td><td style="text-align:left">Estimar a popularidade atual (posição em leitores na época, 0–1); 200 árvores, profundidade 12; treino 80%, teste 20%</td></tr>
+            <tr><td>Regressão linear</td><td style="text-align:left">Explicar a variação dessa popularidade; mesma divisão</td></tr>
+            <tr><td>Regressão logística</td><td style="text-align:left">Testar a permanência só com dados até 1999, sem leitores, avaliações ou edições recentes; validação cruzada em 5 partes</td></tr>
+          </tbody>
+        </table>
+        <p class="legenda">Tabela E · Os dois primeiros usam avaliações, que acompanham os leitores; por isso o teste da pergunta central é o terceiro.</p></div>`, folio: pagina("apendice2") + 1})
+  },
+  { // notas + colofão
+    nome: "notas",
+    esq: () => ({cabeco: "Notas", html: `
+      <div class="miolo">
+        <h3 style="font-size:4.2cqh">Notas e definições</h3>
+        <ol class="notas">
+          <li><b>Fonte.</b> Open Library (Internet Archive), ${M.coletas} coletas entre ${data(M.primeira_coleta)} e ${data(M.ultima_coleta)}, 7 gêneros, ordenadas pelos livros mais presentes nas estantes dos leitores. Edições em português também pelo Google Books.</li>
+          <li><b>Leitores</b> = pessoas que marcaram o livro como “quero ler”, “lendo” ou “já li”: interesse registrado na plataforma, não necessariamente leitura. <b>Vivo</b> = ${fmt(M.limiar_vivo)} leitores ou mais (ver Tabela C).</li>
+          <li><b>Edições</b> = edições catalogadas; cópias duplicadas da mesma obra foram somadas.</li>
+          <li><b>Base:</b> ${M.livros.toLocaleString("pt-BR")} livros publicados até 2020 com pelo menos 50 leitores ou 20 edições; ${fmt(M.com_edicao_pt)} têm edição em português.</li>
+          <li><b>Épocas:</b> décadas; as mais antigas foram agrupadas até ter 50 livros cada.</li>
+          <li><b>Modelo (cap. VIII):</b> regressão linear e Random Forest (scikit-learn), 80% dos livros para treino e 20% para teste.</li>
+          <li><b>Viés de sobrevivência:</b> a base só tem livros que um dia foram conhecidos. Ela mostra o que acontece com eles, não a chance de qualquer livro durar.</li>
+          <li><b>Gêneros e anos</b> dos 300 livros mais lidos foram conferidos à mão (daí Ficção literária, Não ficção e Infantil); nos outros, pode haver erros de ano.</li>
+        </ol>
+      </div>`, folio: pagina("notas")}),
+    dir: () => ({html: `
+      <div class="miolo" style="justify-content:flex-end;text-align:center;gap:2cqh">
+        <p class="versalete" style="color:var(--tinta-2)">Colofão</p>
+        <p class="legenda" style="font-size:2.6cqh">Composto em EB Garamond e Cormorant Garamond.<br>Dados da Open Library e do Google Books, tratados em Python.<br>Código em github.com/leolima92/PI-6-DataView</p>
+        <p class="legenda">${AUTORES} · ${M.ultima_coleta.slice(0, 4)}</p>
+      </div>`, folio: pagina("notas") + 1})
+  },
+  { // contracapa
+    nome: "fim",
+    esq: () => ({cls: "guarda", html: ""}),
+    dir: () => ({cls: "capa", html: `
+      <div class="miolo" style="justify-content:center;gap:3cqh">
+        <div class="filete"></div>
+        <p style="font-size:3.4cqh;font-style:italic;color:#efe6cf;line-height:1.45">Por que alguns livros continuam sendo lidos décadas depois de publicados, enquanto outros desaparecem? Este livro segue ${M.livros.toLocaleString("pt-BR")} obras ao longo de ${Math.round((new Date(M.ultima_coleta) - new Date(M.primeira_coleta)) / 864e5)} dias, em ${M.coletas} coletas, para procurar a resposta.</p>
+        <div class="filete"></div>
+      </div>`})
+  }
+];
+
+// numeração: capa e sumário em romanos; o resto conta a partir do cap. I (p. 1)
+function pagina(nome) {
+  const i = SPREADS.findIndex(s => s.nome === nome);
+  return Math.max(1, (i - 2) * 2 + 1);
+}
+
+const PASSOS = [
+  {perfil: null, titulo: "livros na base", texto: "Cada ponto é um livro. Quanto mais à direita, mais vezes ele foi reimpresso. Quanto mais alto, mais gente o lê hoje.", rotulos: [["OL66554W", -1.2, 2.8, "end"], ["OL1168083W", -6, -3.6, "end"], ["OL18020194W", 2.6, 0.2]], legenda: "Fig. III.1 · Edições publicadas e leitores hoje, um ponto por livro. Escalas logarítmicas."},
+  {perfil: 0, titulo: "Clássicos vivos", texto: `Reimpressos centenas de vezes e ainda lidos. São ${fmt(cl.livros)}, com mediana de ${fmt(cl.mediana_edicoes)} edições e ${fmt(cl.mediana_idade)} anos de idade. <i>1984</i> e <i>Orgulho e Preconceito</i> são os dois mais lidos deles.`, rotulos: [["OL66554W", -1.2, 2.8, "end"], ["OL1168083W", -6, -3.6, "end"], ["OL10263W", 2.5, -2.6]], legenda: "Clássico vivo: até 1976, entre os 25% mais reeditados e os 25% mais lidos da sua época."},
+  {perfil: 1, titulo: "Fenômenos recentes", texto: `Poucos anos, poucas edições e muitos leitores. <i>É Assim que Acaba</i> tem ${fmt(ie.edicoes)} edições e ${mil(ie.leitores)} leitores, ${Math.round(ie.leitores / pp.leitores)} vezes os de <i>Orgulho e Preconceito</i>.`, rotulos: [["OL18020194W", 2.6, 0.2], ["OL82563W", 2.4, 1.8], ["OL28952677W", -1.5, 2.8, "end"]], legenda: "Fenômeno recente: de 1997 em diante, entre os 10% mais lidos da sua época."},
+  {perfil: 2, titulo: "Esquecidos", texto: `Um dia alguém achou que eles durariam. <i>The Crimson Fairy Book</i>, de Andrew Lang, teve ${fmt(cf.edicoes)} edições. Hoje tem ${fmt(cf.leitores)} leitores.`, rotulos: [["OL1088783W", 3, 3.6], ["OL362685W", 2.6, -1.8]], legenda: "Esquecido: até 1996, reeditado acima da mediana da sua época, mas entre os 25% menos lidos."},
+  {perfil: 3, titulo: "Redescobertos", texto: `Livros antigos que ganharam leitores na reta final da coleta, como <i>O Fantasma da Ópera</i> e <i>O Guia do Mochileiro das Galáxias</i>. São os ${fmt(rd.livros)} que mais cresceram de ${data(JANELA[0]).slice(0, 5)} a ${data(JANELA[1]).slice(0, 5)}.`, rotulos: [["OL1833989W", 3, 2.4], ["OL2163649W", -3, -2.4, "end"]], legenda: `Redescoberto: até 1996, entre os 10% que mais ganharam leitores de ${data(JANELA[0]).slice(0, 5)} a ${data(JANELA[1]).slice(0, 5)}.`}
+];
+function textoPasso(p) {
+  const s = PASSOS[p];
+  return `
+    <div class="numero-grande passo">${s.perfil === null ? fmt(M.livros) : fmt(D.resumo[s.perfil].livros)}</div>
+    <h3 class="passo" style="font-size:5.4cqh;${s.perfil !== null ? `color:${COR[s.perfil]}` : ""}">${s.titulo}</h3>
+    <p class="passo">${s.texto}</p>
+    <p class="nota" style="border:0;font-style:italic">${p + 1} de ${PASSOS.length}${p < PASSOS.length - 1 ? " · avance para o próximo destino" : ""}</p>`;
+}
+function passoGrafico(p) {
+  const s = PASSOS[p], g = document.getElementById("disp");
+  if (!g._ctx) montarDispersao(g, false);
+  destacar(g, s.perfil, s.rotulos);
+  document.getElementById("legenda-passo").textContent = s.legenda;
+}
+
+const quatro = [0, 1, 2, 3].reduce((a, i) => a + D.resumo[i].livros, 0);
+function textoCap4() {
+  const t = D.sobrevivencia["Todos os gêneros"], r = D.sobrevivencia.Romance;
+  const fundo = a => a.slice(1, -1).reduce((x, y) => y[2] < x[2] ? y : x);
+  const tf = fundo(t), rf = fundo(r);
+  return `<p>A parte viva muda de forma não linear com a idade: ${pct(t[0][2])} dos livros com menos de 10 anos, ${pct(tf[2])} dos de ${tf[0]} anos e ${pct(t.at(-1)[2])} dos que passam de ${t.at(-1)[0].replace("+", "")}. No romance: de ${pct(r[0][2])} para ${pct(rf[2])}.</p>
+        <p>Cada faixa tem livros diferentes, vistos no mesmo momento, e os antigos que chegaram à base já são sobreviventes. A subida no fim reflete em parte esse viés, não livros que recuperaram leitores.</p>`;
+}
+function textoCap5() {
+  const f = X2.fichas, g = X2.ganhos.slice(0, f.length);
+  const soma = g.reduce((s, b) => s + b.para - b.de, 0);
+  return `<p>Nos últimos dias da coleta, ${fmt(rd.livros)} livros antigos ganharam leitores mais rápido que quase todos os outros.</p>
+        <p>As fichas mostram os seis que mais ganharam, com a série desde que entraram na coleta; a faixa roxa é a reta final, de ${data(JANELA[0]).slice(0, 5)} a ${data(JANELA[1]).slice(0, 5)}. Juntos, somaram ${fmt(soma)} leitores novos nela.</p>`;
+}
+function textoCap6() {
+  const h = X2.halteres, mais = h.filter(x => x.com > x.sem + .02);
+  const top = h[0], ult = h[h.length - 1];
+  return `<p>${fmt(M.com_edicao_pt)} livros da base têm edição em português. ${mais.length === h.length ? `Em todos os ${h.length} gêneros` : `Em ${mais.length} dos ${h.length} gêneros`}, eles estão mais vivos que os outros.</p>
+        <p>A maior diferença está em ${top.genero}: ${pct(top.com)} dos livros com edição em português seguem vivos, contra ${pct(top.sem)} dos que não têm. A menor, em ${ult.genero}: ${pct(ult.com)} contra ${pct(ult.sem)}.</p>`;
+}
+function textoCap7() {
+  const md = X2.modelo, r = Object.fromEntries(md.r2), im = md.importancia;
+  return `<p>Dá para prever a popularidade de um livro só pelas suas características? Um modelo de Random Forest, treinado com ${fmt(md.n * .8)} livros e testado em outros ${fmt(md.n * .2)}, explica ${pct(r["Random Forest"])} da variação; uma regressão linear, ${pct(r["Regressão linear"])}.</p>
+        <p>Uma parte importante vem das avaliações, que acompanham os próprios leitores. Sem elas, o modelo cai para ${pct(r["Random Forest sem avaliações"])}: gênero, edições e idade, juntos, explicam pouco mais de um terço.</p>
+        <p>A edição em português pesa pouco (${im.at(-1)[1].toLocaleString("pt-BR")}) quando o resto já é conhecido.</p>`;
+}
+function textoCap1(p) {
+  const vezes = Math.round(ie.leitores / pp.leitores), ed = Math.round(pp.edicoes / ie.edicoes);
+  return `<div class="numero-grande" style="font-size:9cqh">I</div><h2 style="font-size:5.6cqh">A pergunta</h2>
+    <p style="font-family:var(--serif-display);font-size:4.4cqh;line-height:1.2;color:var(--encadernacao)">Daqui a cem anos, qual destes dois livros ainda vai ser lido?</p>
+    <p class="passo"><b>A pista do passado:</b> <i>${nome(pp.id)}</i>, de ${pp.ano}, já ganhou ${fmt(pp.edicoes)} edições, ${ed} vezes as de <i>${nome(ie.id)}</i>, de ${ie.ano}.</p>
+    ${p >= 1 ? `<p class="passo"><b>A pista do presente:</b> hoje <i>${nome(ie.id)}</i> tem ${mil(ie.leitores)} leitores, ${vezes} vezes mais.</p>
+    <p class="passo">Cada pista aponta para um livro. Este livro tenta descobrir qual das duas vale mais: o que faz uma obra continuar sendo lida décadas depois de publicada.</p>` : ""}
+    <p class="nota" style="border:0;font-style:italic">${p + 1} de 2${p < 1 ? " · avance para a outra pista" : ""}</p>`;
+}
+function textoCap2(p) {
+  const recentes = LIVROS.filter(l => l.ano >= 1990).length;
+  const antigos = LIVROS.filter(l => l.ano && l.ano < 1950), classAnt = antigos.filter(l => l.perfil === 0).length;
+  return `<div class="numero-grande" style="font-size:9cqh">II</div><h2 style="font-size:5.6cqh">A estante inteira</h2>
+    <p class="passo">Os ${fmt(M.livros)} livros da base, por década e gênero. ${pct(recentes / M.livros)} foram publicados de 1990 para cá: a Open Library é uma estante de livros recentes, puxada por fantasia e romance.</p>
+    ${p >= 1 ? `<p class="passo">A linha mostra os ${fmt(cl.livros)} clássicos vivos. Entre os livros anteriores a 1950 que ainda são conhecidos, ${pct(classAnt / antigos.length)} são clássicos.</p>` : ""}
+    <p class="nota" style="border:0;font-style:italic">${p + 1} de 2</p>`;
+}
+const TEXTOS_INCL = [
+  ["Clássicos vivos", "Não se mexem: estavam entre os mais reeditados do seu tempo e continuam entre os mais lidos dele."],
+  ["Fenômenos recentes", "Sobem: já estavam entre os mais reeditados da sua época, e são ainda mais lidos."],
+  ["Esquecidos", "Despencam: foram reeditados acima da média, e hoje quase ninguém os lê."],
+  ["Redescobertos", "Ficam perto do meio dos dois lados; o que os separa é estarem ganhando leitores agora."]
+];
+const DESTAQUE_INCL = {
+  0: l => `(${l.ano}) é o 1º da sua época nas duas pontas: ${fmt(l.edicoes)} edições e ${mil(l.leitores)} leitores, quase 80 anos depois.`,
+  1: l => `tem só ${fmt(l.edicoes)} edições e já é o livro mais lido entre os publicados em ${l.ano}, com ${mil(l.leitores)} leitores.`,
+  2: l => `de Andrew Lang, teve ${fmt(l.edicoes)} edições, mais que ${pct(X2.pct[l.id][0])} dos livros da sua época. Hoje tem ${fmt(l.leitores)} leitores.`,
+  3: l => `(${l.ano}) está no meio da sua época em edições (${pct(X2.pct[l.id][0])}), mas já passa ${pct(X2.pct[l.id][1])} dela em leitores, e segue ganhando (ver cap. V).`
+};
+function textoInclinacao(p) {
+  const [t, frase] = TEXTOS_INCL[p], [ed, le] = MEDIANAS[p];
+  const ex = L[EXEMPLO[p]];
+  const x = `${frase} O típico passa ${pct(ed)} dos livros da época em edições e ${pct(le)} em leitores.`;
+  const destaque = ex ? `<p class="passo" style="border-left:3px solid ${COR[p]};padding-left:1.2cqw"><b>Em destaque:</b> <i>${nome(ex.id)}</i> ${DESTAQUE_INCL[p](ex)}</p>` : "";
+  return `<h3 style="font-size:4.4cqh">Passado e presente</h3>
+    <p>Quanto o livro típico de cada destino sobe ou desce, na sua época, da posição em edições acumuladas para a posição em leitores hoje. A barra fina é um livro em destaque.</p>
+    <div class="numero-grande passo" style="font-size:7cqh;color:${COR[p]}">${fmt(D.resumo[p].livros)}</div>
+    <h3 class="passo" style="font-size:4.4cqh">${t}</h3><p class="passo">${x}</p>${destaque}
+    <p class="nota" style="border:0;font-style:italic">${p + 1} de 4</p>`;
+}
+
+/* ---------------- motor do livro ---------------- */
+const $esq = document.getElementById("esq"), $dir = document.getElementById("dir");
+const $livro = document.getElementById("livro"), $fita = document.getElementById("fita");
+const estreito = () => matchMedia("(max-aspect-ratio: 1/1)").matches;
+let atual = 0, passo = 0, lado = "esq", animando = false;
+
+function preencher(div, conteudo, lado) {
+  div.className = `pagina ${lado} ${conteudo.cls || ""}`;
+  div.innerHTML = (conteudo.cabeco ? `<div class="cabeco">${conteudo.cabeco}</div>` : "") + conteudo.html +
+    (conteudo.folio !== undefined ? `<div class="folio">${conteudo.folio}</div>` : "");
+}
+const esconderDica = () => { document.getElementById("dica").hidden = true; };
+// a dica só existe nos gráficos de pontos (os que têm _ctx); fora deles, some
+document.addEventListener("pointermove", e => { const g = e.target.closest && e.target.closest("svg.grafico"); if (!g || !g._ctx) esconderDica(); });
+function desenhar() {
+  esconderDica();
+  const s = SPREADS[atual];
+  preencher($esq, s.esq(passo), "esq");
+  preencher($dir, s.dir(passo), "dir");
+  $livro.classList.toggle("mostra-esq", lado === "esq");
+  $livro.classList.toggle("mostra-dir", lado === "dir");
+  if (s.depois) requestAnimationFrame(() => s.depois(passo));
+  ligarSumario();
+  $fita.style.left = "51.2%";
+  $fita.style.height = atual === 0 ? "0" : "12%";
+  document.getElementById("onde").textContent = `${atual + 1} / ${SPREADS.length}`;
+  if (location.hash.slice(1) !== s.nome) history.replaceState(null, "", "#" + s.nome);
+}
+function ligarSumario() {
+  document.querySelectorAll("[data-ir]").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation(); irPara(SPREADS.findIndex(s => s.nome === b.dataset.ir));
+  }));
+}
+function virar(dir) {   // dir = +1 avança, -1 volta
+  if (animando) return;
+  const destino = atual + dir;
+  if (destino < 0 || destino >= SPREADS.length) return;
+  const reduzido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (estreito() || reduzido) { atual = destino; passo = dir > 0 ? 0 : (SPREADS[destino].passos || 1) - 1; lado = dir > 0 ? "esq" : "dir"; desenhar(); return; }
+
+  animando = true;
+  const de = SPREADS[atual], para = SPREADS[destino];
+  const pPara = dir > 0 ? 0 : (para.passos || 1) - 1;
+  const folha = document.createElement("div");
+  const frente = document.createElement("div"), verso = document.createElement("div");
+  frente.className = "pagina dir"; verso.className = "pagina esq verso";
+  folha.className = "folha";
+  folha.append(frente, verso);
+  if (dir > 0) {
+    preencher(frente, de.dir(passo), "dir");
+    preencher(verso, para.esq(pPara), "esq"); verso.classList.add("verso");
+    preencher($dir, para.dir(pPara), "dir");
+    folha.classList.add("vira");
+  } else {
+    preencher(frente, para.dir(pPara), "dir");
+    preencher(verso, de.esq(passo), "esq"); verso.classList.add("verso");
+    preencher($esq, para.esq(pPara), "esq");
+    folha.classList.add("volta");
+  }
+  $livro.appendChild(folha);
+  folha.addEventListener("animationend", () => {
+    folha.remove(); atual = destino; passo = pPara; animando = false; desenhar();
+  }, {once: true});
+}
+function avancar() {
+  const s = SPREADS[atual];
+  if (estreito() && lado === "esq") { lado = "dir"; desenhar(); return; }
+  if (s.passos && passo < s.passos - 1) { passo++; atualizarPasso(); return; }
+  virar(+1);
+}
+function voltar() {
+  const s = SPREADS[atual];
+  if (s.passos && passo > 0) { passo--; atualizarPasso(); return; }
+  if (estreito() && lado === "dir") { lado = "esq"; desenhar(); return; }
+  virar(-1);
+}
+function atualizarPasso() {
+  esconderDica();
+  const s = SPREADS[atual];
+  const textos = {"cap3-grafico": textoPasso, cap1: textoCap1, cap2: textoCap2, "cap3-inclinacao": textoInclinacao};
+  document.getElementById("texto-passo").innerHTML = textos[s.nome](passo);
+  s.depois(passo);
+}
+function irPara(i) {
+  if (i < 0) return;
+  atual = i; passo = 0; lado = "esq"; desenhar();
+}
+
+// clique na metade direita avança, na esquerda volta; links do sumário têm prioridade.
+// Os botões .zona ficam só para o teclado e leitores de tela, sem tapar os gráficos.
+$livro.addEventListener("click", e => {
+  const alvo = e.target.closest("[data-ir]");
+  if (alvo) return;
+  const caixa = $livro.getBoundingClientRect();
+  (e.clientX - caixa.left > caixa.width / 2 ? avancar : voltar)();
+});
+document.getElementById("prox").addEventListener("click", e => { e.stopPropagation(); avancar(); });
+document.getElementById("ant").addEventListener("click", e => { e.stopPropagation(); voltar(); });
+document.addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); avancar(); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); voltar(); }
+  else if (e.key === "Home") irPara(0);
+  else if (e.key === "End") irPara(SPREADS.length - 1);
+});
+window.addEventListener("hashchange", () => {
+  const i = SPREADS.findIndex(s => s.nome === location.hash.slice(1));
+  if (i >= 0 && i !== atual) irPara(i);
+});
+let redim; window.addEventListener("resize", () => { clearTimeout(redim); redim = setTimeout(desenhar, 150); });
+
+const inicio = SPREADS.findIndex(s => s.nome === location.hash.slice(1));
+atual = inicio >= 0 ? inicio : 0;
+document.fonts.ready.then(desenhar);
+desenhar();
+</script>
+</body>
+</html>
