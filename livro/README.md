@@ -4,10 +4,14 @@ Livro de dados interativo do Book Trends, com a base final da coleta (03/09 a 29
 
 ## Abrir o livro
 
-O livro é estático: `index.html` lê os dados de `dados.js` e `dados_extra.js`, que ficam na mesma pasta.
+**Online:** https://leolima92.github.io/PI-6-DataView/
+
+O site é publicado sozinho pelo GitHub Actions (`.github/workflows/livro-pages.yml`) a cada push na `main` que mexa em `livro/`.
+
+**Sem internet:** o livro é estático. O `index.html` lê os dados de `dados.js` e `dados_extra.js`, que ficam na mesma pasta.
 
 - **Jeito mais simples:** dê dois cliques em `livro/index.html`.
-- **Pelo terminal** (útil para apresentar):
+- **Pelo terminal:**
 
   ```
   cd livro
